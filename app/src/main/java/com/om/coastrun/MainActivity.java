@@ -10,9 +10,23 @@ import android.view.View;
 import android.view.Window;
 import android.view.WindowManager;
 import android.content.pm.ActivityInfo;
+import android.content.Context;
+import android.media.AudioManager;
 
 public class MainActivity extends Activity {
     private WebView webView;
+    private AudioManager audioManager;
+    private final AudioManager.OnAudioFocusChangeListener focusListener = change ->
+        setGameAudio(change == AudioManager.AUDIOFOCUS_GAIN);
+
+    private void setGameAudio(boolean on) {
+        if (webView != null) webView.evaluateJavascript("window.nativeAudio&&nativeAudio(" + on + ")", null);
+    }
+
+    private void requestFocus() {
+        int result = audioManager.requestAudioFocus(focusListener, AudioManager.STREAM_MUSIC, AudioManager.AUDIOFOCUS_GAIN);
+        setGameAudio(result == AudioManager.AUDIOFOCUS_REQUEST_GRANTED);
+    }
 
     @Override public void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -20,6 +34,8 @@ public class MainActivity extends Activity {
         getWindow().setFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN, WindowManager.LayoutParams.FLAG_FULLSCREEN);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         hideSystemUI();
+        setVolumeControlStream(AudioManager.STREAM_MUSIC);
+        audioManager = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
 
         webView = new WebView(this);
         webView.setBackgroundColor(0xFF080B10);
@@ -33,7 +49,9 @@ public class MainActivity extends Activity {
         settings.setAllowFileAccess(true);
         settings.setAllowContentAccess(true);
         webView.setWebChromeClient(new WebChromeClient());
-        webView.setWebViewClient(new WebViewClient());
+        webView.setWebViewClient(new WebViewClient() {
+            @Override public void onPageFinished(WebView view, String url) { requestFocus(); }
+        });
         setContentView(webView);
         webView.loadUrl("file:///android_asset/index.html");
     }
@@ -56,6 +74,8 @@ public class MainActivity extends Activity {
     }
 
     @Override protected void onPause() {
+        setGameAudio(false);
+        audioManager.abandonAudioFocus(focusListener);
         if (webView != null) webView.onPause();
         super.onPause();
     }
@@ -63,5 +83,6 @@ public class MainActivity extends Activity {
     @Override protected void onResume() {
         super.onResume();
         if (webView != null) webView.onResume();
+        requestFocus();
     }
 }
