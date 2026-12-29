@@ -1,21 +1,37 @@
 package com.om.coastrun;
 
 import android.app.Activity;
+import android.content.Context;
+import android.content.Intent;
+import android.content.pm.ActivityInfo;
+import android.media.AudioManager;
+import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
+import android.provider.DocumentsContract;
+import android.util.Base64;
+import android.view.View;
+import android.view.WindowManager;
+import android.webkit.JavascriptInterface;
 import android.webkit.WebChromeClient;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
-import android.view.View;
-import android.view.Window;
-import android.view.WindowManager;
-import android.content.pm.ActivityInfo;
-import android.content.Context;
-import android.media.AudioManager;
+
+import java.io.ByteArrayOutputStream;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.nio.charset.StandardCharsets;
 
 public class MainActivity extends Activity {
+    private static final int REQ_EXPORT_BACKUP = 4101;
+    private static final int REQ_IMPORT_BACKUP = 4102;
+    private static final int MAX_BACKUP_BYTES = 2 * 1024 * 1024;
+
     private WebView webView;
     private AudioManager audioManager;
+    private String pendingExportJson;
+
     private final AudioManager.OnAudioFocusChangeListener focusListener = change ->
         setGameAudio(change == AudioManager.AUDIOFOCUS_GAIN);
 
@@ -26,6 +42,104 @@ public class MainActivity extends Activity {
     private void requestFocus() {
         int result = audioManager.requestAudioFocus(focusListener, AudioManager.STREAM_MUSIC, AudioManager.AUDIOFOCUS_GAIN);
         setGameAudio(result == AudioManager.AUDIOFOCUS_REQUEST_GRANTED);
+    }
+
+    private void evalJs(final String script) {
+        runOnUiThread(() -> {
+            if (webView != null) webView.evaluateJavascript(script, null);
+        });
+    }
+
+    private static String jsEscape(String s) {
+        if (s == null) return "";
+        return s.replace("\\", "\\\\")
+                .replace("'", "\\'")
+                .replace("\n", "\\n")
+                .replace("\r", "");
+    }
+
+    private class BackupBridge {
+        @JavascriptInterface
+        public void exportBackup(final String json, final String filename) {
+            pendingExportJson = json;
+            runOnUiThread(() -> {
+                try {
+                    Intent intent = new Intent(Intent.ACTION_CREATE_DOCUMENT);
+                    intent.addCategory(Intent.CATEGORY_OPENABLE);
+                    intent.setType("application/json");
+                    intent.putExtra(Intent.EXTRA_TITLE, (filename != null && !filename.isEmpty()) ? filename : "coast-run-backup.json");
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                        Uri docsUri = Uri.parse("content://com.android.externalstorage.documents/document/primary:Documents");
+                        intent.putExtra(DocumentsContract.EXTRA_INITIAL_URI, docsUri);
+                    }
+                    startActivityForResult(intent, REQ_EXPORT_BACKUP);
+                } catch (Exception e) {
+                    pendingExportJson = null;
+                    evalJs("window.onNativeBackupExported&&onNativeBackupExported(false,'" + jsEscape("Could not open Android file picker.") + "')");
+                }
+            });
+        }
+
+        @JavascriptInterface
+        public void importBackup() {
+            runOnUiThread(() -> {
+                try {
+                    Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+                    intent.addCategory(Intent.CATEGORY_OPENABLE);
+                    intent.setType("*/*");
+                    intent.putExtra(Intent.EXTRA_MIME_TYPES, new String[]{"application/json", "text/plain"});
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                        Uri docsUri = Uri.parse("content://com.android.externalstorage.documents/document/primary:Documents");
+                        intent.putExtra(DocumentsContract.EXTRA_INITIAL_URI, docsUri);
+                    }
+                    startActivityForResult(intent, REQ_IMPORT_BACKUP);
+                } catch (Exception e) {
+                    evalJs("window.onNativeBackupImported&&onNativeBackupImported(false,'" + jsEscape("Could not open Android file picker.") + "')");
+                }
+            });
+        }
+    }
+
+    @Override protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode == REQ_EXPORT_BACKUP) {
+            String json = pendingExportJson;
+            pendingExportJson = null;
+            if (resultCode != RESULT_OK || data == null || data.getData() == null || json == null) {
+                evalJs("window.onNativeBackupExported&&onNativeBackupExported(false,'Backup export cancelled.')");
+                return;
+            }
+            Uri uri = data.getData();
+            try (OutputStream out = getContentResolver().openOutputStream(uri, "wt")) {
+                if (out == null) throw new IllegalStateException("Unable to open output stream.");
+                out.write(json.getBytes(StandardCharsets.UTF_8));
+                out.flush();
+                evalJs("window.onNativeBackupExported&&onNativeBackupExported(true,'Backup exported! Keep this file in Documents or Downloads to restore after reinstalling.')");
+            } catch (Exception e) {
+                evalJs("window.onNativeBackupExported&&onNativeBackupExported(false,'" + jsEscape("Export failed: " + e.getMessage()) + "')");
+            }
+        } else if (requestCode == REQ_IMPORT_BACKUP) {
+            if (resultCode != RESULT_OK || data == null || data.getData() == null) {
+                evalJs("window.onNativeBackupImported&&onNativeBackupImported(false,'Backup restore cancelled.')");
+                return;
+            }
+            Uri uri = data.getData();
+            try (InputStream in = getContentResolver().openInputStream(uri)) {
+                if (in == null) throw new IllegalStateException("Unable to open selected file.");
+                ByteArrayOutputStream buf = new ByteArrayOutputStream();
+                byte[] chunk = new byte[8192];
+                int n, total = 0;
+                while ((n = in.read(chunk)) != -1) {
+                    total += n;
+                    if (total > MAX_BACKUP_BYTES) throw new IllegalStateException("Backup file is too large.");
+                    buf.write(chunk, 0, n);
+                }
+                String b64 = Base64.encodeToString(buf.toByteArray(), Base64.NO_WRAP);
+                evalJs("window.onNativeBackupImported&&onNativeBackupImported(true,'" + b64 + "')");
+            } catch (Exception e) {
+                evalJs("window.onNativeBackupImported&&onNativeBackupImported(false,'" + jsEscape("Restore failed: " + e.getMessage()) + "')");
+            }
+        }
     }
 
     @Override public void onCreate(Bundle savedInstanceState) {
@@ -48,6 +162,7 @@ public class MainActivity extends Activity {
         settings.setCacheMode(WebSettings.LOAD_DEFAULT);
         settings.setAllowFileAccess(true);
         settings.setAllowContentAccess(true);
+        webView.addJavascriptInterface(new BackupBridge(), "AndroidBackup");
         webView.setWebChromeClient(new WebChromeClient());
         webView.setFocusableInTouchMode(true);
         webView.requestFocus();
