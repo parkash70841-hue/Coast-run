@@ -1,0 +1,12 @@
+{
+  "name": "coast-run-web",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Production web server for Coast Run",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
