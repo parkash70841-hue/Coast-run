@@ -42,7 +42,7 @@ engine=function(){if(!ac||ac.state!=='running')return;const P=AU.prev,racing=run
   else if(!run)AU.count=0;
   Object.assign(P,{n,brake,hits,score})};
 /* quiet generative music and distant traffic; the timer does nothing while audio is suspended */
-let beat=0;setInterval(()=>{if(!ac||ac.state!=='running'||S.audio.mute)return;const chord=[[220,262,330],[175,220,262],[196,247,294],[165,208,247]][(beat>>3)%4],lob=$('lobby').style.display!=='none',k=lob?1:.55;
+let beat=0;setInterval(()=>{if(document.hidden||!ac||ac.state!=='running'||S.audio.mute||!S.audio.music)return;const chord=[[220,262,330],[175,220,262],[196,247,294],[165,208,247]][(beat>>3)%4],lob=$('lobby').style.display!=='none',k=lob?1:.55;
   if(S.audio.music>0){if(beat%8==0)chord.forEach(f=>tone(f,2.6,.05*k,'triangle',0,'music'));if(beat%2==0)tone(chord[0]/2,.35,.12*k,'sine',0,'music');if(S.audio.hq)tone(chord[[0,1,2,1][beat%4]]*2,.22,.035*k,'sine',0,'music')}
   if(run&&!paused&&Math.random()<.05)whoosh(260,150,1.8,.05,'lowpass',Math.random()*2-1);beat++},340);
 const finishA=finish;finish=function(){[523,659,784,1047].forEach((f,i)=>tone(f,i==3?.8:.22,.2,'square',i*.13));whoosh(2000,300,.8,.2);finishA()};

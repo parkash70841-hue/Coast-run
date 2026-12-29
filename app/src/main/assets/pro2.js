@@ -64,8 +64,11 @@ const stepP=arenaStep;arenaStep=function(dt){const was=AR.shots.slice();stepP(dt
 const adrawP=arenaDraw;let lastA=performance.now();arenaDraw=function(){const now=performance.now(),dt=Math.min(.05,(now-lastA)/1000);lastA=now;if(run&&!paused){efx.step(dt);esm.step(dt)}
   flash_.intensity*=.86;shake*=.88;waves.slice().forEach(w=>{w.t+=dt*2.2;w.m.scale.setScalar(1+w.t*w.s);w.m.material.opacity=1-w.t;if(w.t>=1){pit.remove(w.m);waves.splice(waves.indexOf(w),1)}});
   AR.f.forEach(f=>{if(f.down<=0&&f.hp<45&&Math.random()<.25)esm.emit(f.x,1.2,f.z,rnd(1),2,rnd(1),1,1.4,'#333')});
-  adrawP();{const o=me_(),bx=o.x+Math.sin(o.h)*9,bz=o.z+Math.cos(o.h)*9;if(blocks.some(k=>Math.hypot(k[0]-bx,k[1]-bz)<6.5)){acam.position.y=12;acam.lookAt(o.x-Math.sin(o.h)*4,0,o.z-Math.cos(o.h)*4);R.render(pit,acam)}}if(shake>.02){acam.position.x+=rnd(shake*1.6);acam.position.y+=rnd(shake);R.render(pit,acam)}
-  const o=me_(),q=$('radar').getContext('2d');q.clearRect(0,0,96,96);AR.f.forEach(f=>{if(f.down>0)return;const dx=f.x-o.x,dz=f.z-o.z,c_=Math.cos(o.h),s=Math.sin(o.h),X=48+(dx*c_-dz*s)*.6,Y=48+(dx*s+dz*c_)*.6;if(Math.hypot(X-48,Y-48)>46)return;q.fillStyle=f===o?'#fff':'#ff3b4a';q.fillRect(X-3,Y-3,6,6)})};
+  const _origR=R.render;let _pitDrawn=false;R.render=(s_,c_)=>{if(s_===pit&&c_===acam){_pitDrawn=true;return}return _origR(s_,c_)};
+  adrawP();R.render=_origR;
+  const o=me_();if(o){const bx=o.x+Math.sin(o.h)*9,bz=o.z+Math.cos(o.h)*9;if(blocks.some(k=>Math.hypot(k[0]-bx,k[1]-bz)<6.5)){acam.position.y=12;acam.lookAt(o.x-Math.sin(o.h)*4,0,o.z-Math.cos(o.h)*4)}}if(shake>.02){acam.position.x+=rnd(shake*1.6);acam.position.y+=rnd(shake)}
+  if(_pitDrawn)R.render(pit,acam);
+  const q=arenaDraw._rq||(arenaDraw._rq=$('radar').getContext('2d'));q.clearRect(0,0,96,96);AR.f.forEach(f=>{if(f.down>0)return;const dx=f.x-o.x,dz=f.z-o.z,c_=Math.cos(o.h),s=Math.sin(o.h),X=48+(dx*c_-dz*s)*.6,Y=48+(dx*s+dz*c_)*.6;if(Math.hypot(X-48,Y-48)>46)return;q.fillStyle=f===o?'#fff':'#ff3b4a';q.fillRect(X-3,Y-3,6,6)})};
 const stopP=arenaStop;arenaStop=function(){stopP();$('war').style.display='none';$('feed').textContent='';waves.splice(0).forEach(w=>pit.remove(w.m));scorch.forEach(s=>s.scale.setScalar(.001))};
 const astartP=arenaStart;arenaStart=function(o){astartP(o);$('war').style.display='';barrels.forEach(b=>b.wait=0)};
 const drawP=draw;draw=function(){$('lobby').style.visibility=$('load')?'hidden':'';if(!$('load'))return drawP();const t=performance.now()/1000;gates.forEach((g,i)=>{g.position.z=((t*16-i*6)%84+84)%84-74;g.rotation.z=t*.4+i*.3});
@@ -81,7 +84,8 @@ addEventListener('blur',()=>{for(const k in keys)keys[k]=0;boost=false;AR.fire=f
 /* ---------- Xbox / standard gamepad ---------- */
 let prev=[],focus_=0,padTilt=false,held={};
 const visible=()=>{const p=$('panel');return[...(p.style.display=='block'?p:$('lobby')).querySelectorAll('button,#prof')].filter(b=>b.offsetParent)};
-function pad(){requestAnimationFrame(pad);const g=[...(navigator.getGamepads?navigator.getGamepads():[])].find(g=>g&&g.connected);if(!g)return;
+let _padRaf=0;
+function pad(){_padRaf=0;const pads=navigator.getGamepads?navigator.getGamepads():[];let g=null;for(let i=0;i<pads.length;i++)if(pads[i]&&pads[i].connected){g=pads[i];break}if(!g)return;_padRaf=requestAnimationFrame(pad);
   const b=g.buttons.map(q=>q.pressed||q.value>.3),tap=i=>b[i]&&!prev[i],ax=Math.abs(g.axes[0])>.18?g.axes[0]:0;
   if(run&&!paused){const steer=b[14]?-1:b[15]?1:ax;if(steer){if(!padTilt){held.on=tiltOn;padTilt=true}tiltOn=true;tilt=steer}else if(padTilt){tiltOn=held.on;tilt=0;padTilt=false}
     const hold_=(i,fn)=>{if(!!b[i]!==!!prev[i])fn(!!b[i])};hold_(7,v_=>keys.ArrowUp=+v_);hold_(6,v_=>keys.ArrowDown=+v_);hold_(0,v_=>boost=v_);hold_(5,v_=>AR.fire=v_);
@@ -89,5 +93,7 @@ function pad(){requestAnimationFrame(pad);const g=[...(navigator.getGamepads?nav
   else{const list=visible(),move=(tap(13)||tap(15))?1:(tap(12)||tap(14))?-1:0;if(list.length){if(move)focus_=(focus_+move+list.length)%list.length;focus_%=list.length;document.querySelectorAll('.pf').forEach(e=>e.classList.remove('pf'));list[focus_].classList.add('pf');if(tap(0)){audio();list[focus_].click()}}
     if(tap(1)){hide();if(paused)paused=false}}
   prev=b}
-pad();addEventListener('gamepadconnected',()=>{const n=document.createElement('div');n.textContent='Controller connected';n.style.cssText='position:absolute;left:0;right:0;top:40%;text-align:center;font-size:20px;text-shadow:0 2px 6px #000;pointer-events:none;z-index:30';$('stage').appendChild(n);setTimeout(()=>n.remove(),2000)});
+if(navigator.getGamepads&&[...navigator.getGamepads()].some(g=>g&&g.connected))pad();
+addEventListener('gamepadconnected',()=>{if(!_padRaf)pad();const n=document.createElement('div');n.textContent='Controller connected';n.style.cssText='position:absolute;left:0;right:0;top:40%;text-align:center;font-size:20px;text-shadow:0 2px 6px #000;pointer-events:none;z-index:30';$('stage').appendChild(n);setTimeout(()=>n.remove(),2000)});
+addEventListener('gamepaddisconnected',()=>{const pads=navigator.getGamepads?navigator.getGamepads():[];if(![...pads].some(g=>g&&g.connected)&&_padRaf){cancelAnimationFrame(_padRaf);_padRaf=0}});
 lobby();

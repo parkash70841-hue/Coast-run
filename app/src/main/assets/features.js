@@ -7,9 +7,10 @@ function f1(G){G.children.slice().forEach(o=>G.remove(o));const p=G.paint,B=(w,h
   B(2.3,.07,.55,carbonM,0,.24,-2.5);B(2.1,.05,.3,p,0,.36,-2.38);[-1.15,1.15].forEach(x=>B(.07,.32,.7,p,x,.35,-2.45));
   B(1.9,.08,.5,p,0,1.28,2);B(1.9,.06,.3,carbonM,0,1.08,2.08);[-.96,.96].forEach(x=>B(.07,.7,.65,carbonM,x,1.03,2));B(.12,.7,.3,carbonM,0,.75,1.95);
   B(1.3,.1,2.6,carbonM,0,.24,.35);B(.3,.12,.08,tail,0,.55,2.2);
-  mesh(new THREE.SphereGeometry(.2,16,12),helmet,0,.92,.12,G);const halo=mesh(new THREE.TorusGeometry(.34,.045,8,24,Math.PI*1.5),carbonM,0,1.08,.08,G);halo.rotation.set(Math.PI/2,0,-Math.PI/4*5+Math.PI);B(.06,.34,.06,carbonM,0,.95,-.27);
+  const _hg=f1._hg||(f1._hg=new THREE.SphereGeometry(.2,12,10)),_haloG=f1._haloG||(f1._haloG=new THREE.TorusGeometry(.34,.045,7,18,Math.PI*1.5)),_wGeo=f1._wGeo||(f1._wGeo=new Map());
+  mesh(_hg,helmet,0,.92,.12,G);const halo=mesh(_haloG,carbonM,0,1.08,.08,G);halo.rotation.set(Math.PI/2,0,-Math.PI/4*5+Math.PI);B(.06,.34,.06,carbonM,0,.95,-.27);
   G.wheels=[];[-1,1].forEach(s=>[[-1.55,.3],[1.45,.48]].forEach(([z,wd])=>{const w=new THREE.Group();w.position.set(s*1.08,.45,z);G.add(w);
-    [[.45,wd,tyre],[.27,wd+.02,rimM],[.08,wd+.08,carbonM]].forEach(a=>mesh(new THREE.CylinderGeometry(a[0],a[0],a[1],22),a[2],0,0,0,w).rotation.z=Math.PI/2);
+    [[.45,wd,tyre],[.27,wd+.02,rimM],[.08,wd+.08,carbonM]].forEach(a=>{const gk=a[0]+'_'+a[1];let cg=_wGeo.get(gk);if(!cg){cg=new THREE.CylinderGeometry(a[0],a[0],a[1],16);_wGeo.set(gk,cg)}mesh(cg,a[2],0,0,0,w).rotation.z=Math.PI/2});
     for(let k=0;k<3;k++)mesh(Box(wd+.04,.5,.06),tyre,0,0,0,w).rotation.x=k*Math.PI/3;G.wheels.push(w);[.52,.34].forEach(y=>B(.8,.035,.05,carbonM,s*.6,y,z))}))}
 [me,show3,ghost,...traffic,...ai].forEach(f1);flames.forEach(f=>{f.position.set(f.position.x*.4,.45,2.75);me.add(f)});
 ghost.traverse(o=>{if(o.material){o.material=o.material.clone();o.material.transparent=true;o.material.opacity=.45;o.castShadow=false}});
@@ -36,11 +37,14 @@ function hurt(n){if(safe>0)return;dmg=Math.min(100,dmg+n*(1.3-RIDES[S.car][7]*.0
 const updF=update;update=function(dt){if(cd>0)return updF(dt);
   safe-=dt;wallT-=dt;if(active>0)active-=dt;const k=SKILLS[S.car][0],on=active>0,C=CARS[0],top=C[2],n=boost&&nitro>0,go=gas||keys.ArrowUp||keys.w,brk=braking||keys.ArrowDown;
   if(on&&k=='Overdrive'){C[2]=top+60;nitro=100}else if(!go&&!n&&!brk)C[2]=Math.max(0,v-42/(C[4]||.3));
-  const pass=safe>0||(on&&(k=='Phase'||k=='Ram')),lanes=cars.map(o=>o.lane);
-  if(on&&k=='Ram')cars.forEach((o,i)=>{if(o.z<7&&o.z>0&&Math.abs(o.lane-x)<.45){burst(-3,'#ffb347',50);boom(1500,100,.4,.4);cars[i]=spawn(240);lanes[i]=cars[i].lane}});
-  if(pass){cars.forEach(o=>o.lane=9);bump=1}
-  const h=hits,now=cars.slice();updF(dt);C[2]=top;
-  if(pass)cars.forEach((o,i)=>{if(o===now[i])o.lane=lanes[i]});
+  const pass=safe>0||(on&&(k=='Phase'||k=='Ram'));
+  if(!update._lanes){update._lanes=[];update._snap=[]}
+  const lanes=update._lanes,now=update._snap;lanes.length=cars.length;now.length=cars.length;
+  for(let i=0;i<cars.length;i++){lanes[i]=cars[i].lane;now[i]=cars[i]}
+  if(on&&k=='Ram')for(let i=0;i<cars.length;i++){const o=cars[i];if(o.z<7&&o.z>0&&Math.abs(o.lane-x)<.45){burst(-3,'#ffb347',50);boom(1500,100,.4,.4);cars[i]=spawn(240);lanes[i]=cars[i].lane}}
+  if(pass){for(let i=0;i<cars.length;i++)cars[i].lane=9;bump=1}
+  const h=hits;updF(dt);C[2]=top;
+  if(pass)for(let i=0;i<cars.length;i++){if(cars[i]===now[i])cars[i].lane=lanes[i]}
   if(!run)return;
   if(hits>h){charge=Math.min(100,charge+34*(hits-h));hurt(22);if(charge>=100)say('SKILL READY',1000)}
   if(Math.abs(x)>=1.38){const side=Math.sign(x);if(wallT<=0&&!pass&&v>25){wallT=.6;hurt(8+v*.08);v*=.8;boom(1600,150,.45,.45);for(let i=0;i<25;i++)glow.emit(x*6+side,.7,rnd(2),-side*Math.random()*6,Math.random()*4,4+rnd(4),.5,.3,'#ffb347',12)}x=side*(pass?1.36:1.3)}
@@ -66,10 +70,13 @@ const crackLines=[[0,0,1,1],[100,0,-1,1],[0,100,1,-1],[100,100,-1,-1]].map(([X,Y
 $('map').insertAdjacentHTML('afterend',`<svg id="crack" viewBox="0 0 100 100" preserveAspectRatio="none"><path vector-effect="non-scaling-stroke" d="${crackLines}"/></svg><div id="dmg">DAMAGE<i><b></b></i></div><div id="note"></div><button class="pad" id="gas">GAS</button><button class="pad" id="skill">SKILL</button>`);
 hold('gas',o=>gas=!!o);$('skill').onpointerdown=e=>{e.preventDefault();useSkill()};addEventListener('keydown',e=>{if(e.key===' '||e.key==='e')useSkill()});
 const hudF=hud;hud=function(on){hudF(on);for(const i of['gas','skill','dmg','crack','note'])$(i).style.display=on?'':'none'};
+const _crackEl=$('crack'),_dmgBar=$('dmg').querySelector('b'),_skillEl=$('skill'),_fHud={dmg:-1,ch:-1,sk:''};
 const drawF=draw;draw=function(){drawF();if(inLobby())return;
-  cracks.forEach((g,i)=>g.visible=dmg>10+i*8.5);$('crack').style.opacity=dmg>35?(dmg-35)/70:0;
-  me.visible=!(safe>0&&(performance.now()/90|0)%2);$('dmg').querySelector('b').style.width=100-dmg+'%';
-  const s=$('skill');s.style.setProperty('--c',charge+'%');s.classList.toggle('ready',charge>=100);s.textContent=SKILLS[S.car][0];
+  const rd=Math.round(dmg),rc=Math.round(charge),skName=SKILLS[S.car][0];
+  if(_fHud.dmg!==rd){_fHud.dmg=rd;for(let i=0;i<cracks.length;i++)cracks[i].visible=dmg>10+i*8.5;_crackEl.style.opacity=dmg>35?(dmg-35)/70:0;_dmgBar.style.width=(100-rd)+'%'}
+  me.visible=!(safe>0&&(performance.now()/90|0)%2);
+  if(_fHud.ch!==rc){_fHud.ch=rc;_skillEl.style.setProperty('--c',rc+'%');_skillEl.classList.toggle('ready',rc>=100)}
+  if(_fHud.sk!==skName){_fHud.sk=skName;_skillEl.textContent=skName}
   if(active>0&&SKILLS[S.car][0]=='Ram'&&Math.random()<.6)glow.emit(x*6+rnd(2.6),.3+Math.random(),-2.4,0,1,4,.3,.6,'#ffb347');
   me.scale.setScalar(active>0&&SKILLS[S.car][0]=='Ram'?1.18:1);if(active>0&&SKILLS[S.car][0]=='Phase')me.visible=(performance.now()/50|0)%3>0};
 const startF=start;start=function(){charge=dmg=active=safe=wallT=0;gas=false;$('fin')?.remove();startF()};
@@ -84,7 +91,7 @@ const sl=new THREE.DirectionalLight(0xffffff,1.6);sl.position.set(4,8,6);shot.ad
 const scam=new THREE.PerspectiveCamera(30,2,.1,60),pics={};
 function picture(car,paint){const key_=car+'|'+paint;if(pics[key_])return pics[key_];dress(model,paint,RIDES[car][2]);
   scam.aspect=W/H;const far=Math.max(1,1.9/scam.aspect);scam.position.set(0,2.7*far,6.8*far);scam.lookAt(0,.4,0);scam.updateProjectionMatrix();R.toneMappingExposure=.9;R.setRenderTarget(null);R.render(shot,scam);
-  const o=document.createElement('canvas');o.width=300;o.height=160;const sw=Math.min(c.width,c.height*1.875),sh=sw/1.875;o.getContext('2d').drawImage(c,(c.width-sw)/2,(c.height-sh)/2,sw,sh,0,0,300,160);return pics[key_]=o.toDataURL('image/jpeg',.82)}
+  const o=picture._c||(picture._c=Object.assign(document.createElement('canvas'),{width:240,height:128})),ctx=picture._ctx||(picture._ctx=o.getContext('2d'));const sw=Math.min(c.width,c.height*1.875),sh=sw/1.875;ctx.drawImage(c,(c.width-sw)/2,(c.height-sh)/2,sw,sh,0,0,240,128);return pics[key_]=o.toDataURL('image/jpeg',.8)}
 const card=(on,title,img,info,action)=>`<div class="card${on?' on':''}"><b>${title}</b><img alt="${title}" src="${img}"><div>${action}</div>${info}</div>`;
 PANELS.shop=()=>show('GARAGE',`<p>${money(S.coins)} and ${money(S.gems,'gems')}</p><div class="cards">`+Object.entries(RIDES).map(([k,a])=>card(S.car==k,k,picture(k,'Factory'),`<small>${SKILLS[k][0]}: ${SKILLS[k][1]}</small>${bars(a)}`,
   S.car==k?'Selected':S.cars.includes(k)?xb('Select','ride:'+k):xb('Buy · '+a[0]+' '+a[1],'ride:'+k))).join('')+'</div>'+

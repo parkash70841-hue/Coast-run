@@ -46,7 +46,7 @@ const drawL=draw;draw=function(){ai.forEach((m,i)=>{const r=rivals[i],k=r&&r.spi
 /* ---------- lobby music: drums, bass and arpeggio ---------- */
 const toneL=tone;let ours=false,step_=0;tone=function(...a){if(a[5]==='music'&&!ours&&inLobby())return;toneL(...a)};
 function hat(vol){const t=ac.currentTime,s=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain();s.buffer=AU.noise;f.type='highpass';f.frequency.value=7000;g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+.05);s.connect(f).connect(g).connect(AU.buses.music);s.start(t,Math.random());s.stop(t+.06)}
-setInterval(()=>{if(!ac||ac.state!=='running'||!inLobby()||S.audio.mute||!S.audio.music)return;const k=step_%16,ch=[[110,220,262,330],[87,175,220,262],[131,262,330,392],[98,196,247,294]][(step_>>4)%4];ours=true;
+setInterval(()=>{if(document.hidden||!ac||ac.state!=='running'||!inLobby()||S.audio.mute||!S.audio.music)return;const k=step_%16,ch=[[110,220,262,330],[87,175,220,262],[131,262,330,392],[98,196,247,294]][(step_>>4)%4];ours=true;
   if(k%4==0)tone(130,.2,.45,'sine',0,'music',42);if(k==4||k==12)hat(.35);if(k%2==0)hat(.1);
   if([0,3,6,10,14].includes(k))tone(ch[0],.22,.2,'sawtooth',0,'music');tone(ch[1+k%3]*(k%8>3?2:1),.14,.05,'square',0,'music');
   if(k==0)ch.slice(1).forEach(f=>tone(f,1.9,.07,'triangle',0,'music'));ours=false;step_++},125);
