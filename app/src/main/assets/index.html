@@ -106,7 +106,7 @@ button,#lobby button,#panel button{background:#ffffff0d;border:1px solid #ffffff
 <div id="menu"><h1>Coast Run</h1><div id="msg">Turn your phone sideways. Grab coins to refill nitro.<br>Each 1.5 km adds 20 seconds.</div>
 <div class="row"><button id="car">Car: Sunburst</button><button id="tilt">Tilt steering: off</button><button id="snd">Sound: on</button><button id="look">Look: Cinematic</button></div>
 <button id="go">Start race</button></div></div>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="three.min.js"></script>
 <script>
 if(!window.THREE)document.getElementById("msg").textContent="3D engine did not load. Check your connection and reload.";
 const $=id=>document.getElementById(id),c=$('c');
@@ -549,4 +549,11 @@ let deferredInstall=null;
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredInstall=e;const b=document.createElement('button');b.id='installApp';b.textContent='Install Coast Run';b.style.cssText='position:absolute;right:14px;bottom:74px;z-index:12;padding:10px 14px;background:#e8b45a;color:#14100a';b.onclick=async()=>{if(!deferredInstall)return;deferredInstall.prompt();await deferredInstall.userChoice;deferredInstall=null;b.remove()};document.body.appendChild(b)});
 window.addEventListener('appinstalled',()=>{document.getElementById('installApp')?.remove()});
 let pr=0;const iv=setInterval(()=>{pr+=4;$('fill').style.width=pr+'%';$('pct').textContent='Loading '+pr+'%';if(pr>=100){clearInterval(iv);$('load').remove()}},80);
-</script></body></html>
+</script><script src="peerjs.min.js"></script>
+<script src="audio.js"></script>
+<script src="ui.js"></script>
+<script src="net.js"></script>
+<script src="features.js"></script>
+<script src="cannon.min.js"></script>
+<script src="gfx.js"></script>
+</body></html>
