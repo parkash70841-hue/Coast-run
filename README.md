@@ -19,6 +19,20 @@ This is an Android Studio project wrapping the supplied Coast Run HTML game in a
 ## New in 1.3
 - `gfx.js`: GPU instancing, clearcoat tuning, emissive lights, showroom planar reflection, light beams, GPU particles, and cannon.js rigid bodies (cones and debris).
 
+## New in 1.4
+- `lobby.js` and `maps.js`: new lobby layout, track pictures, profile card, lobby music, rival crashes.
+
+## New in 1.5
+- `arena.js`: six distinct car bodies, three long tracks, stadium battle arena (offline or in a room).
+
+## New in 1.6
+- `pro2.js`: F1 bodies, live rooms replace ghost codes, 3D loading screen, gamepad/keyboard/mouse, combat arena upgrade, cyan theme.
+
+## Controls
+- Keyboard: A/D steer, W gas, S brake, Shift nitro, Space skill, F fire, R missile, Esc pause.
+- Mouse: left gas (arena: fire), right nitro (arena: missile).
+- Xbox: left stick steer, RT gas, LT brake, A nitro, X or Y skill, RB fire, B missile, Menu pause.
+
 ## Important notes
 - Package ID: `com.om.coastrun`.
 - Three.js and PeerJS are bundled, so offline racing no longer needs a CDN. Google Fonts still load online, with a system font fallback.
