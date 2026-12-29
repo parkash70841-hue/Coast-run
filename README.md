@@ -9,8 +9,19 @@ This is an Android Studio project wrapping the supplied Coast Run HTML game in a
 4. When the workflow completes, open its run and download the `Coast-Run-debug-APK` artifact.
 5. Extract the ZIP and install `app-debug.apk` on Android. Allow installation from that source if Android asks.
 
+## What is new in 1.1
+- Live rooms for up to 4 players (Multiplayer button): one player creates a room, the others enter its 5-character code.
+- Synthesised game audio (`audio.js`), lobby motion and sound/graphics settings (`ui.js`), multiplayer (`net.js`).
+
+## New in 1.2
+- `features.js`: F1-style cars, GAS pedal, one skill per car, damage and respawn, garage and skin previews, finish transition.
+
+## New in 1.3
+- `gfx.js`: GPU instancing, clearcoat tuning, emissive lights, showroom planar reflection, light beams, GPU particles, and cannon.js rigid bodies (cones and debris).
+
 ## Important notes
 - Package ID: `com.om.coastrun`.
-- The HTML game is bundled in the APK, but the current game HTML references Three.js and Google Fonts from CDNs. Those resources need an internet connection unless they have already been cached by the WebView. Therefore fully offline 3D play is **not guaranteed** in this build.
-- Friend play in the HTML remains limited to the features implemented by the game; this wrapper does not create live multiplayer servers or cloud accounts.
-- This is a debug APK workflow. A signed release APK/AAB requires a signing key and secure signing configuration.
+- Three.js and PeerJS are bundled, so offline racing no longer needs a CDN. Google Fonts still load online, with a system font fallback.
+- Multiplayer uses the free public PeerJS service to connect players, then WebRTC between them. It needs internet, has no uptime guarantee, and may fail on some mobile networks (no TURN relay of your own).
+- Traffic and coins are separate on each phone; rival positions and finish times are shared. Times are reported by each phone, so it is not cheat-proof.
+- This is a debug APK workflow. Each GitHub runner may sign with a different debug key. If Android refuses to update the old app, uninstalling it erases saved progress.
