@@ -49,6 +49,8 @@ public class MainActivity extends Activity {
         settings.setAllowFileAccess(true);
         settings.setAllowContentAccess(true);
         webView.setWebChromeClient(new WebChromeClient());
+        webView.setFocusableInTouchMode(true);
+        webView.requestFocus();
         webView.setWebViewClient(new WebViewClient() {
             @Override public void onPageFinished(WebView view, String url) { requestFocus(); }
         });
