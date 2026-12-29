@@ -1,3 +1,5 @@
+// Generate fallback preview references for additional playable tracks.
+while(MAP_PICS.length<MAPS.length)MAP_PICS.push(MAP_PICS[MAP_PICS.length%6]);
 /* New lobby layout, map pictures, profile card, lobby music and rival crashes. */
 const ICON={shop:'M3 13l2-5h14l2 5v5h-3v-2H6v2H3zM7 13h2m6 0h2',inv:'M12 3a9 9 0 100 18c2 0 1-3 3-3h3a3 3 0 003-3c0-7-4-12-9-12zM8 9h.1M12 7h.1M16 9h.1',quest:'M7 4h10v5a5 5 0 01-10 0zM7 6H4c0 3 1 4 3 4m10-4h3c0 3-1 4-3 4M12 14v4m-4 3h8',multi:'M12 3a9 9 0 100 18 9 9 0 000-18zM3 12h18M12 3c4 5 4 13 0 18-4-5-4-13 0-18',friends:'M9 11a3 3 0 100-6 3 3 0 000 6zM3 20c0-7 12-7 12 0M17 11a2.5 2.5 0 100-5M17 14c3 0 4 2 4 6',set:'M4 7h10m4 0h2M4 17h2m4 0h10M16 5v4M8 15v4'};
 const svg=k=>`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ICON[k]}"/></svg>`;

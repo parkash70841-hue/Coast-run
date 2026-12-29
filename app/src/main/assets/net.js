@@ -14,8 +14,18 @@ function peerNew(id){if(!window.Peer){NET.msg='Multiplayer could not load.';retu
 function hostRoom(){leaveRoom();const A='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';NET.code=[...Array(5)].map(()=>A[Math.random()*A.length|0]).join('');NET.host=true;NET.map=map;NET.me='host';NET.msg='Creating room…';
   const p=NET.peer=peerNew(PRE+NET.code);if(!p)return panel();
   p.on('open',()=>{if(NET.peer!==p)return;NET.players={host:{n:nm(S.name),host:true}};NET.msg='';panel()});
-  p.on('connection',c=>{c.on('open',()=>{if(NET.racing||NET.conns.length>=3){c.send({t:'no',why:NET.racing?'That race has already started.':'That room is full.'});setTimeout(()=>c.close(),300);return}NET.conns.push(c)});
-    c.on('data',m=>onHost(c,m));c.on('close',()=>dropped(c))});
+  p.on('connection',c=>{
+    // Reserve the connection immediately. Waiting until 'open' can lose the
+    // guest's first 'hi' packet when it arrives before this host's open event.
+    if(NET.racing||NET.conns.length>=3){
+      c.on('open',()=>{c.send({t:'no',why:NET.racing?'That race has already started.':'That room is full.'});setTimeout(()=>c.close(),300)});
+      return;
+    }
+    NET.conns.push(c);
+    c.on('data',m=>onHost(c,m));
+    c.on('close',()=>dropped(c));
+    c.on('error',()=>dropped(c));
+  });
   p.on('error',e=>{if(NET.peer!==p)return;leaveRoom('Could not reach the multiplayer service ('+e.type+'). Check your internet.');panel()});panel()}
 function joinRoom(code){code=code.trim().toUpperCase();if(!/^[A-Z2-9]{5}$/.test(code)){NET.msg='Enter the 5-character room code.';return panel()}
   leaveRoom('Joining…');NET.host=false;NET.code=code;const p=NET.peer=peerNew();if(!p)return panel();
