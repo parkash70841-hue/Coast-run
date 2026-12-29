@@ -1,5 +1,5 @@
 /* Lobby motion, transitions and settings. Game rules are untouched. */
-S.gfx={q:0,anim:true,...(S.gfx||{})};
+S.gfx={q:1,anim:true,...(S.gfx||{})};
 const UI={car:S.car,swap:1,last:0,zoom:0};
 document.head.insertAdjacentHTML('beforeend',`<style>
 button{transition:transform .12s,filter .15s,background-color .2s,border-color .2s}
@@ -23,7 +23,7 @@ body.calm *,body.calm *::before{animation:none!important;transition:none!importa
 $('load')?.insertAdjacentHTML('beforeend','<div id="spin" role="status" aria-label="Loading"></div>');
 $('lobby').insertAdjacentHTML('afterbegin','<div id="glow"></div>');
 const rawRender=R.render.bind(R);R.render=(s,c_)=>{if(c_===mcam&&S.gfx.q==2)return;rawRender(s,c_)};
-function applyGfx(){document.body.classList.toggle('calm',!S.gfx.anim);R.setPixelRatio(Math.min(devicePixelRatio,[1.5,1.2,1][S.gfx.q]));fit();sun.castShadow=key.castShadow=S.gfx.q<2;
+function applyGfx(){document.body.classList.toggle('calm',!S.gfx.anim);R.setPixelRatio(Math.min(devicePixelRatio,[1.35,1.05,.85][S.gfx.q]));fit();sun.castShadow=key.castShadow=S.gfx.q===0;
   if(S.gfx.q==2){R.setRenderTarget(rt);R.clear();R.setRenderTarget(null)}}
 /* showroom camera, car motion and lighting */
 const prevDraw=draw;

@@ -135,8 +135,8 @@ function audio(){try{if(!ac){ac=new AudioContext();osc=ac.createOscillator();vol
 function engine(){if(!ac)return;osc.frequency.value=45+(v%90)+v*.3;vol.gain.value=sound&&run&&!paused?.035:0}
 $('pause').onclick=()=>{if(run){paused=!paused;$('pause').textContent=paused?'Resume':'Pause'}};
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&run){paused=true;$('pause').textContent='Resume';engine()}});
-const R=new THREE.WebGLRenderer({canvas:c,antialias:true});
-R.setPixelRatio(Math.min(devicePixelRatio,1.75));R.outputEncoding=THREE.sRGBEncoding;R.toneMapping=THREE.ACESFilmicToneMapping;R.toneMappingExposure=.58;R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;
+const R=new THREE.WebGLRenderer({canvas:c,antialias:false,powerPreference:'high-performance'});
+R.setPixelRatio(Math.min(devicePixelRatio,1.35));R.outputEncoding=THREE.sRGBEncoding;R.toneMapping=THREE.ACESFilmicToneMapping;R.toneMappingExposure=.58;R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;
 const scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(62,2,.5,900);
 const V=(x,y,z)=>new THREE.Vector3(x,y,z);
 const mat=(color,roughness=.8,metalness=0,o={})=>new THREE.MeshStandardMaterial({color:new THREE.Color(color).convertSRGBToLinear(),roughness,metalness,...o});
@@ -483,7 +483,7 @@ MAPS.length=0;
  ['Frostbite Trail','F',4200,2.4,[.85,1.1,1.45],0x9fb9d1,2,.52,'#aebdca','#dce8f2','#78899b','frost',10]]
  .forEach(a=>MAPS.push({n:a[0],id:a[1],len:a[2],ck:a[3],tint:a[4],fog:a[5],sun:a[6],ex:a[7],v:a[8],gr:a[9],hl:a[10],sc:a[11],coast:a[11]=='coast',lv:a[12],need:'Reach level '+a[12]}));
 const cactus=mat('#3f7a45',.9),pine=mat('#1d4a3a',.9,0,{flatShading:true}),stone=mat('#161a26',.35,.6),win=['#ffcf7a','#63e6ff','#ff4fa3'].map(c_=>mat(c_,.4,0,{emissive:new THREE.Color(c_)}));
-const kit=type=>[...Array(type=='city'?40:56)].map((_,i)=>{const G=new THREE.Group();scene.add(G);
+const kit=type=>[...Array(type=='city'?16:20)].map((_,i)=>{const G=new THREE.Group();scene.add(G);
   if(type=='cactus'){const h=2+i%4*.7;mesh(new THREE.CylinderGeometry(.35,.4,h,8),cactus,0,h/2,0,G);mesh(Box(1.5,.3,.3),cactus,0,h*.55,0,G);mesh(Box(.3,1,.3),cactus,.7,h*.55+.5,0,G);if(i%3==0)mesh(new THREE.DodecahedronGeometry(2),rock,2.5,.5,0,G)}
   if(type=='pine'){mesh(new THREE.CylinderGeometry(.2,.3,1.5,6),trunk,0,.7,0,G);for(let k=0;k<3;k++){mesh(new THREE.ConeGeometry(2-k*.5,2,8),pine,0,2+k*1.1,0,G);mesh(new THREE.ConeGeometry(.8-k*.15,.6,8),white,0,2.8+k*1.1,0,G)}}
   if(type=='city'){const h=8+(i*7%9)*2.2;mesh(Box(4,h,4),stone,0,h/2,0,G);for(let y=1.5;y<h-1;y+=2)mesh(Box(4.05,.3,3.2),win[(i+(y|0))%3],0,y,0,G)}
@@ -509,7 +509,15 @@ const key=new THREE.SpotLight(0xfff1dc,2.2,60,.7,.8);key.position.set(5,10,6);ke
 const hcam=new THREE.PerspectiveCamera(36,2,.1,100);
 const inLobby=()=>$('lobby').style.display!='none';
 const drawMap=draw;
-const drawRace=function(){const K=kits[MAPS[map].sc];if(K)K.forEach((G,i)=>{const z=((i*7.4-d)%296+296)%296-12,left=i%2,l=(MAPS[map].sc=='city'?2.1:1.75)+(i%3)*.25;place(G,left?-l:l,z,left?Math.max(0,l*6-9.6)*.7:-.3)});drawMap()};
+/* Client-only forward scenery chunks: a small pool is recycled ahead of this device's car. */
+const drawRace=function(){
+  const m=MAPS[map],sc=m.sc,K=kits[sc];
+  palms.forEach((G,i)=>{const z=((i*5.6-d)%200+200)%200-8,left=i%2,far=(i*7%5)*.28;
+    G.visible=(sc=='tree'||(m.coast&&i%3==0))&&z>-6&&z<166;
+    if(G.visible)place(G,left?-(1.75+far):1.7+far*1.6,z,left?Math.max(0,far*6+10.5-9.6)*.7:-.3)});
+  if(K)K.forEach((G,i)=>{const z=((i*9.2-d)%190+190)%190-8,left=i%2,l=(sc=='city'?2.1:1.75)+(i%3)*.25;
+    G.visible=z>-6&&z<166;if(G.visible)place(G,left?-l:l,z,left?Math.max(0,l*6-9.6)*.7:-.3)});
+  drawMap()};
 draw=function(){if(!inLobby())return drawRace();
   R.toneMappingExposure=.9;show3.rotation.y=2.3+performance.now()/5000;dress(show3,S.paint,RIDES[S.car][2]);
   hcam.aspect=W/H;hcam.position.set(0,3.1,11.5);hcam.lookAt(0,.6,0);hcam.setViewOffset(W,H,W*.09,0,W,H);
