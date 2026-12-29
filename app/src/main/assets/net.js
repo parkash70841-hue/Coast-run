@@ -1,9 +1,9 @@
 /* Live rooms for up to 4 players over WebRTC (PeerJS). The host relays messages between guests. */
-const NET={peer:null,conns:[],host:false,code:'',players:{},me:'',racing:false,done:false,msg:'',results:{},starting:false,timer:0};
+const NET={peer:null,conns:[],host:false,code:'',players:{},me:'',racing:false,done:false,msg:'',results:{},starting:false,timer:0,joined:false,stage:'idle'};
 const PRE='coastrun-om-',num=(n,a,b)=>Number.isFinite(n)?Math.max(a,Math.min(b,n)):a,nm=s=>String(s||'Driver').slice(0,14);
 const send=(m,skip)=>NET.conns.forEach(c=>{if(c!==skip&&c.open)c.send(m)});
 const inRoom=()=>!!NET.peer;
-function leaveRoom(msg){const p=NET.peer;NET.peer=null;NET.conns=[];NET.players={};NET.results={};NET.racing=false;NET.code='';NET.msg=msg||'';clearInterval(NET.timer);try{p&&p.destroy()}catch(e){}}
+function leaveRoom(msg){const p=NET.peer;NET.peer=null;NET.conns=[];NET.players={};NET.results={};NET.racing=false;NET.code='';NET.msg=msg||'';NET.joined=false;NET.stage='idle';clearInterval(NET.timer);try{p&&p.destroy()}catch(e){}}
 function roster(){send({t:'roster',players:NET.players,map:NET.map})}
 function panel(){if(NET.racing)return;const list=Object.values(NET.players);
   show('MULTIPLAYER',(NET.msg?`<p class="c">${esc(NET.msg)}</p>`:'')+(!inRoom()?
@@ -11,9 +11,9 @@ function panel(){if(NET.racing)return;const list=Object.values(NET.players);
    row('Room code',`<b style="font-size:24px;letter-spacing:6px;user-select:text">${NET.code}</b>`)+list.map(p=>row(esc(p.n),p.host?'Host':'Ready')).join('')+
    row('Track',NET.host?`<button data-n="map">${MAPS[NET.map].n}</button>`:MAPS[NET.map||0].n)+`<div class="row">${NET.host?(list.length>1?'<button data-n="go">Start race</button>':'<span>Waiting for players…</span>'):'<span>Waiting for the host to start…</span>'}<button data-n="leave">Leave room</button></div>`))}
 function peerNew(id){if(!window.Peer){NET.msg='Multiplayer could not load.';return null}const o=window.PEER_OPTS||{};return id?new Peer(id,o):new Peer(o)}
-function hostRoom(){leaveRoom();const A='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';NET.code=[...Array(5)].map(()=>A[Math.random()*A.length|0]).join('');NET.host=true;NET.map=map;NET.me='host';NET.msg='Creating room…';
+function hostRoom(){leaveRoom();const A='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';NET.code=[...Array(5)].map(()=>A[Math.random()*A.length|0]).join('');NET.host=true;NET.map=map;NET.me='host';NET.stage='signalling';NET.msg='Connecting to multiplayer service…';
   const p=NET.peer=peerNew(PRE+NET.code);if(!p)return panel();
-  p.on('open',()=>{if(NET.peer!==p)return;NET.players={host:{n:nm(S.name),host:true}};NET.msg='';panel()});
+  p.on('open',()=>{if(NET.peer!==p)return;NET.players={host:{n:nm(S.name),host:true}};NET.stage='hosting';NET.msg='Room ready. Share the code with friends.';panel()});
   p.on('connection',c=>{
     // Reserve the connection immediately. Waiting until 'open' can lose the
     // guest's first 'hi' packet when it arrives before this host's open event.
@@ -22,24 +22,34 @@ function hostRoom(){leaveRoom();const A='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';NET.c
       return;
     }
     NET.conns.push(c);
+    c.on('open',()=>{NET.stage='connected';NET.msg='Guest connection established.';if(!NET.racing)panel()});
     c.on('data',m=>onHost(c,m));
     c.on('close',()=>dropped(c));
-    c.on('error',()=>dropped(c));
+    c.on('error',e=>{NET.msg='Guest connection error ('+(e&&e.type||'data-channel')+').';dropped(c);if(!NET.racing)panel()});
   });
-  p.on('error',e=>{if(NET.peer!==p)return;leaveRoom('Could not reach the multiplayer service ('+e.type+'). Check your internet.');panel()});panel()}
-function joinRoom(code){code=code.trim().toUpperCase();if(!/^[A-Z2-9]{5}$/.test(code)){NET.msg='Enter the 5-character room code.';return panel()}
-  leaveRoom('Joining…');NET.host=false;NET.code=code;const p=NET.peer=peerNew();if(!p)return panel();
-  const fail=why=>{if(NET.peer!==p)return;leaveRoom(why);if(run)lobby();panel()};
-  const t=setTimeout(()=>{if(NET.peer===p&&!NET.players[NET.me])fail('Could not connect. Try the same Wi-Fi, or another network.')},15000);
-  p.on('open',id=>{NET.me=id;const c=p.connect(PRE+code,{reliable:true,serialization:'json'});NET.conns=[c];
-    c.on('open',()=>c.send({t:'hi',n:nm(S.name)}));c.on('data',onGuest);c.on('close',()=>{clearTimeout(t);fail('The host left the room.')})});
-  p.on('error',e=>fail(e.type==='peer-unavailable'?'No room with that code.':'Connection problem ('+e.type+').'));panel()}
+  p.on('error',e=>{if(NET.peer!==p)return;const why=e&&e.type||'unknown';leaveRoom('Multiplayer service error: '+why+'. Check internet or try again.');panel()});p.on('disconnected',()=>{if(NET.peer!==p)return;NET.msg='Disconnected from multiplayer signalling. Reconnecting…';panel();try{p.reconnect()}catch(e){leaveRoom('Signalling connection was lost. Recreate the room.');panel()}});panel()}
+function joinRoom(code){code=String(code||'').trim().toUpperCase();if(!/^[A-Z2-9]{5}$/.test(code)){NET.msg='Enter the 5-character room code.';return panel()}
+  leaveRoom('Connecting…');NET.host=false;NET.code=code;NET.stage='signalling';const p=NET.peer=peerNew();if(!p)return panel();
+  let settled=false,stageTimer=0;
+  const fail=why=>{if(NET.peer!==p||settled)return;settled=true;clearTimeout(t);clearInterval(stageTimer);leaveRoom(why);if(run)lobby();panel()};
+  const t=setTimeout(()=>{if(NET.peer!==p||NET.joined)return;const stage=NET.stage;fail(stage==='signalling'?'Could not reach the multiplayer signalling service. Check your internet and try again.':stage==='peer-open'?'Room code was not reached. The host may have left or the room code may have expired.':'Host connection timed out. The network may be blocking WebRTC; try another network.')},22000);
+  stageTimer=setInterval(()=>{if(NET.peer===p&&!NET.joined){NET.msg=NET.stage==='signalling'?'Connecting to multiplayer service…':NET.stage==='peer-open'?'Found service. Connecting to room…':'Negotiating secure game connection…';if($('panel').style.display==='block')panel()}},2500);
+  p.on('open',id=>{if(NET.peer!==p)return;NET.me=id;NET.stage='peer-open';NET.msg='Service connected. Contacting host…';const c=p.connect(PRE+code,{reliable:true,serialization:'json'});if(!c){fail('Could not create a connection to the host.');return}NET.conns=[c];
+    c.on('open',()=>{if(NET.peer!==p)return;NET.stage='data-open';NET.msg='Connected to host. Joining room…';c.send({t:'hi',n:nm(S.name)});if($('panel').style.display==='block')panel()});
+    c.on('data',onGuest);
+    c.on('close',()=>{if(!NET.joined)fail('Host connection closed before joining. Check the room code and try again.');else{leaveRoom('The host left the room.');panel()}});
+    c.on('error',e=>fail('Game connection failed ('+(e&&e.type||'data-channel')+'). Try another network.'));
+  });
+  p.on('error',e=>{const why=e&&e.type||'unknown';fail(why==='peer-unavailable'?'No active room found with that code. Check the code and ask the host to recreate the room.':'Multiplayer service error ('+why+'). Check your internet and retry.')});
+  p.on('disconnected',()=>{if(NET.peer!==p)return;NET.msg='Signalling connection lost. Reconnecting…';if($('panel').style.display==='block')panel();try{p.reconnect()}catch(e){fail('Lost connection to multiplayer service. Reopen Multiplayer and retry.')}});
+  panel()}
 function dropped(c){NET.conns=NET.conns.filter(x_=>x_!==c);if(!NET.players[c.peer])return;delete NET.players[c.peer];rivals=rivals.filter(r=>r.id!==c.peer);send({t:'left',id:c.peer});roster();if($('panel').style.display==='block'&&!NET.racing)panel()}
 function onHost(c,m){if(!m||!NET.conns.includes(c))return;const id=c.peer;
-  if(m.t==='hi'){NET.players[id]={n:nm(m.n)};NET.msg='';roster();if(!NET.racing)panel()}
+  if(m.t==='hi'){NET.players[id]={n:nm(m.n)};NET.msg='';c.send({t:'welcome',id});roster();if(!NET.racing)panel()}
   else if((m.t==='s'||m.t==='fin')&&NET.players[id]){m.id=id;send(m,c);apply(m)}}
 function onGuest(m){if(!m)return;
-  if(m.t==='roster'){NET.players=m.players;NET.map=num(m.map,0,MAPS.length-1)|0;NET.msg='';if(!NET.racing&&!run)panel()}
+  if(m.t==='welcome'){NET.joined=true;NET.stage='joined';NET.msg='Joined room successfully.';return}
+  if(m.t==='roster'){NET.players=m.players;NET.map=num(m.map,0,MAPS.length-1)|0;if(NET.players[NET.me]){NET.joined=true;NET.stage='joined'}NET.msg='';if(!NET.racing&&!run)panel()}
   else if(m.t==='go')race(num(m.map,0,MAPS.length-1)|0);
   else if(m.t==='no'){leaveRoom(String(m.why).slice(0,60));panel()}
   else if(m.t==='left'){rivals=rivals.filter(r=>r.id!==m.id);delete NET.players[m.id]}
