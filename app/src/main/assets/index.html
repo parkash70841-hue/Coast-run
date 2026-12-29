@@ -93,15 +93,6 @@ button,#lobby button,#panel button{background:#ffffff0d;border:1px solid #ffffff
 .sw{display:inline-block;width:34px;height:18px;margin-right:10px;vertical-align:middle;border:1px solid #fff5}
 .tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:10px 0}.tiles div{background:#ffffff0a;padding:10px;text-align:center}.tiles b{display:block;font-size:22px;color:#35d6ff}
 </style></head><body>
-<div style="position:fixed;top:12px;right:12px;z-index:99999">
-  <a href="https://github.com/parkash70841-hue/Coast-run/releases/download/v1.0.0/app-debug.apk"
-     style="display:inline-block;background:#35d6ff;color:#101820;
-     padding:12px 18px;border-radius:8px;text-decoration:none;
-     font-weight:bold;font-family:Arial">
-     DOWNLOAD APK
-  </a>
-</div>
-
 <div id="stage"><canvas id="c"></canvas><div id="grade"></div>
 <div id="hud"><span id="spd"></span><span id="time"></span><span id="dist"></span></div>
 <button class="pad" id="left" aria-label="Steer left">◀</button><button class="pad" id="right" aria-label="Steer right">▶</button>
@@ -467,7 +458,7 @@ for(const[k,a]of Object.entries(RIDES))SHOPCARS[k]=[a[0],a[2],226+a[3]*7,1.15+a[
 /* skins: cost, colour, currency, pattern */
 for(const k in PAINTS)delete PAINTS[k];
 Object.assign(PAINTS,{Factory:[0],Emerald:[150,'#0f7a50'],Violet:[150,'#4b1fa8'],Pearl:[250,'#e9e6f2'],Obsidian:[250,'#101015'],Crimson:[200,'#8f0d1c'],Ocean:[200,'#0b4f8a'],Tangerine:[200,'#d9620f'],'Rose Gold':[8,'#c98579','gems'],
- 'Racing Stripes':[400,'#1a3f9c','coins','stripes'],Carbon:[12,'#2a2d33','gems','carbon'],'Jungle Camo':[500,'#4f6b32','coins','camo'],'Arctic Camo':[500,'#b9c6cf','coins','camo'],Inferno:[18,'#14080a','gems','flame'],Galaxy:[25,'#1b1140','gems','galaxy'],Gold:[40,'#d4a32a','gems']});
+ 'Racing Stripes':[400,'#1a3f9c','coins','stripes'],Carbon:[12,'#2a2d33','gems','carbon'],'Jungle Camo':[500,'#4f6b32','coins','camo'],'Arctic Camo':[500,'#b9c6cf','coins','camo'],Inferno:[18,'#14080a','gems','flame'],Galaxy:[25,'#1b1140','gems','galaxy'],Gold:[40,'#d4a32a','gems'],'Midnight Chrome':[30,'#202631','gems','carbon'],'Arctic Pulse':[550,'#8bd9ed','coins','stripes'],'Toxic Circuit':[600,'#73e33b','coins','camo'],'Solar Flare':[28,'#ff7b24','gems','flame'],'Nebula Pink':[30,'#9d3b82','gems','galaxy']});
 const skins={};
 function skin(n){const p=PAINTS[n];if(!p||!p[3])return null;return skins[n]??=(()=>{const t=tex(256,256,q=>{q.fillStyle=p[1];q.fillRect(0,0,256,256);const k=p[3],rn=()=>Math.random()*256;
   if(k=='stripes'){q.fillStyle='#f4f4f4';q.fillRect(0,96,256,22);q.fillRect(0,138,256,22)}
@@ -484,15 +475,25 @@ MAPS.length=0;
  ['Desert Canyon','D',2800,1.5,[1.45,1,.7],0xd8a878,3.4,.55,'#b5743d','#c08a4e','#8c3f24','cactus',2],
  ['Alpine Snow','S',3000,2,[.95,1.05,1.3],0xc4d4e6,2.2,.5,'#cfd8e2','#e8eef5','#8b98a8','pine',3],
  ['Neon City','M',3200,1.6,[.18,.14,.42],0x1a1438,.8,.62,'#23252e','#14161d','#10131c','city',4],
- ['Night Ridge','N',3500,2.3,[.12,.16,.4],0x131b33,.7,.5,'#2b2f38','#122016','#151b22','tree',5]]
+ ['Night Ridge','N',3500,2.3,[.12,.16,.4],0x131b33,.7,.5,'#2b2f38','#122016','#151b22','tree',5],
+ ['Volcano Pass','V',3800,2.1,[1.25,.48,.25],0x6f3027,2.8,.62,'#4b3430','#3c2925','#241b1b','volcano',6],
+ ['Autumn Forest','A',3400,1.7,[1.2,.82,.55],0xb97845,2.5,.58,'#8b5b37','#66502d','#4c382c','autumn',7],
+ ['Harbor Run','H',3600,1.9,[.75,1.05,1.25],0x7199b5,2.6,.58,'#8b9298','#47717a','#53616b','harbor',8],
+ ['Canyon Sunset','Q',4000,2.2,[1.45,.82,.58],0xc77c55,3,.56,'#ad7047','#98613e','#65412f','canyon',9],
+ ['Frostbite Trail','F',4200,2.4,[.85,1.1,1.45],0x9fb9d1,2,.52,'#aebdca','#dce8f2','#78899b','frost',10]]
  .forEach(a=>MAPS.push({n:a[0],id:a[1],len:a[2],ck:a[3],tint:a[4],fog:a[5],sun:a[6],ex:a[7],v:a[8],gr:a[9],hl:a[10],sc:a[11],coast:a[11]=='coast',lv:a[12],need:'Reach level '+a[12]}));
 const cactus=mat('#3f7a45',.9),pine=mat('#1d4a3a',.9,0,{flatShading:true}),stone=mat('#161a26',.35,.6),win=['#ffcf7a','#63e6ff','#ff4fa3'].map(c_=>mat(c_,.4,0,{emissive:new THREE.Color(c_)}));
-const kit=type=>[...Array(40)].map((_,i)=>{const G=new THREE.Group();scene.add(G);
+const kit=type=>[...Array(type=='city'?40:56)].map((_,i)=>{const G=new THREE.Group();scene.add(G);
   if(type=='cactus'){const h=2+i%4*.7;mesh(new THREE.CylinderGeometry(.35,.4,h,8),cactus,0,h/2,0,G);mesh(Box(1.5,.3,.3),cactus,0,h*.55,0,G);mesh(Box(.3,1,.3),cactus,.7,h*.55+.5,0,G);if(i%3==0)mesh(new THREE.DodecahedronGeometry(2),rock,2.5,.5,0,G)}
   if(type=='pine'){mesh(new THREE.CylinderGeometry(.2,.3,1.5,6),trunk,0,.7,0,G);for(let k=0;k<3;k++){mesh(new THREE.ConeGeometry(2-k*.5,2,8),pine,0,2+k*1.1,0,G);mesh(new THREE.ConeGeometry(.8-k*.15,.6,8),white,0,2.8+k*1.1,0,G)}}
   if(type=='city'){const h=8+(i*7%9)*2.2;mesh(Box(4,h,4),stone,0,h/2,0,G);for(let y=1.5;y<h-1;y+=2)mesh(Box(4.05,.3,3.2),win[(i+(y|0))%3],0,y,0,G)}
+  if(type=='volcano'){mesh(new THREE.DodecahedronGeometry(2.5+i%4*.6,1),mat('#49302b',1),0,1.1,0,G);mesh(new THREE.ConeGeometry(.65,.8,8),mat('#ff5722',.4,0,{emissive:new THREE.Color('#ff3b12')}),0,3.1,0,G);mesh(new THREE.ConeGeometry(1.5,2.5,8),mat('#302b2b',1),0,3.8,0,G)}
+  if(type=='autumn'){mesh(new THREE.CylinderGeometry(.18,.3,3,7),trunk,0,1.5,0,G);mesh(new THREE.SphereGeometry(1.8,9,7),mat(['#b85b27','#d18a32','#8c482b'][i%3],.95),0,3.5,0,G)}
+  if(type=='harbor'){mesh(Box(5,1.2,3),mat('#53616b',.8),0,.6,0,G);mesh(Box(4,.2,.2),white,0,1.4,0,G);mesh(Box(.18,3,.18),stone,1.5,2.8,0,G);mesh(Box(2.8,.12,.12),mat('#d5b47a'),.1,4.2,0,G)}
+  if(type=='canyon'){mesh(new THREE.DodecahedronGeometry(2.6,1),mat('#9a5738',1),0,1.2,0,G);mesh(new THREE.DodecahedronGeometry(1.7,1),mat('#c17a4d',1),1.4,1.3,-.5,G)}
+  if(type=='frost'){mesh(new THREE.ConeGeometry(1.8,4.5,7),pine,0,2.2,0,G);mesh(new THREE.ConeGeometry(1.25,3.4,7),white,0,3,0,G)}
   return G});
-const kits={cactus:kit('cactus'),pine:kit('pine'),city:kit('city')};
+const kits={cactus:kit('cactus'),pine:kit('pine'),city:kit('city'),volcano:kit('volcano'),autumn:kit('autumn'),harbor:kit('harbor'),canyon:kit('canyon'),frost:kit('frost')};
 const applyMap_=applyMap;
 applyMap=function(){applyMap_();const m=MAPS[map];sand.color.set(m.v).convertSRGBToLinear();grass.color.set(m.gr).convertSRGBToLinear();rock.color.set(m.hl).convertSRGBToLinear();
   if(!m.coast)sea.material.color.copy(grass.color).multiplyScalar(.6);
