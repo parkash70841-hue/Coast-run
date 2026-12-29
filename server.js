@@ -1,6 +1,8 @@
 const http = require("node:http");
 const fs = require("node:fs");
 const path = require("node:path");
+const express = require("express");
+const { ExpressPeerServer } = require("peer");
 
 const PORT = Number(process.env.PORT) || 10000;
 const HOST = "0.0.0.0";
@@ -15,7 +17,18 @@ const MIME = {
   ".woff": "font/woff", ".woff2": "font/woff2", ".ico": "image/x-icon"
 };
 
-const server = http.createServer((req, res) => {
+const app = express();
+const server = http.createServer(app);
+
+const peerServer = ExpressPeerServer(server, {
+  path: "/",
+  allow_discovery: false,
+  proxied: true
+});
+
+app.use("/peerjs", peerServer);
+
+app.use((req, res) => {
   if (req.method !== "GET" && req.method !== "HEAD") {
     res.writeHead(405, { "Allow": "GET, HEAD" });
     return res.end("Method Not Allowed");
@@ -29,7 +42,11 @@ const server = http.createServer((req, res) => {
     return res.end("Bad Request");
   }
 
-  if (pathname === "/") pathname = "/index.html";
+  if (pathname === "/play/") {
+    res.writeHead(302, { Location: "/play" });
+    return res.end();
+  }
+  if (pathname === "/" || pathname === "/play") pathname = "/index.html";
   const filePath = path.resolve(ROOT, "." + pathname);
 
   if (!filePath.startsWith(ROOT + path.sep)) {
