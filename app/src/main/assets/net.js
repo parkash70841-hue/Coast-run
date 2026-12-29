@@ -35,7 +35,7 @@ function onGuest(m){if(!m)return;
   else if(m.t==='left'){rivals=rivals.filter(r=>r.id!==m.id);delete NET.players[m.id]}
   else apply(m)}
 function apply(m){const r=rivals.find(r=>r.id===m.id);
-  if(m.t==='s'&&r&&!r.T){r.net={d:num(m.d,0,9000),v:num(m.v,0,450),x:num(m.x,-1.6,1.6),at:performance.now()}}
+  if(m.t==='s'&&r&&!r.T){r.net={d:num(m.d,0,100000),v:num(m.v,0,450),x:num(m.x,-1.6,1.6),at:performance.now()}}
   if(m.t==='fin'&&NET.players[m.id]){const T=num(m.time,1,3600);NET.results[m.id]=T;if(r){r.T=T;r.net=null}if(NET.done)results()}}
 function race(m){NET.results={};NET.done=false;map=m;friend=false;NET.starting=true;NET.racing=true;hide();start();NET.starting=false;
   const ids=Object.keys(NET.players).filter(i=>i!==NET.me);

@@ -14,10 +14,10 @@ button:hover{filter:brightness(1.25)}#lobby button:active,#panel button:active{t
 .st i{transition:--v .4s}
 #glow{position:absolute;inset:0;pointer-events:none;overflow:hidden}#glow::before{content:'';position:absolute;width:60%;height:140%;top:-20%;left:-60%;background:linear-gradient(100deg,#0000,#9ecbff14,#0000);animation:sweep 9s ease-in-out infinite}
 @keyframes sweep{60%,100%{transform:translateX(360%)}}
-#spin{width:28px;height:28px;border-radius:50%;border:3px solid #ffffff2a;border-top-color:#e8b45a;animation:rot .8s linear infinite}@keyframes rot{to{transform:rotate(360deg)}}
-#wipe{position:absolute;inset:0;z-index:15;pointer-events:none;display:flex;align-items:center;justify-content:center;background:linear-gradient(110deg,#05070c,#121a2b);font:italic 700 34px 'Chakra Petch',sans-serif;letter-spacing:8px;text-transform:uppercase;border-bottom:3px solid #e8b45a;animation:wipe 1s cubic-bezier(.7,0,.2,1) forwards}
+#spin{width:28px;height:28px;border-radius:50%;border:3px solid #ffffff2a;border-top-color:#35d6ff;animation:rot .8s linear infinite}@keyframes rot{to{transform:rotate(360deg)}}
+#wipe{position:absolute;inset:0;z-index:15;pointer-events:none;display:flex;align-items:center;justify-content:center;background:linear-gradient(110deg,#05070c,#121a2b);font:italic 700 34px 'Chakra Petch',sans-serif;letter-spacing:8px;text-transform:uppercase;border-bottom:3px solid #35d6ff;animation:wipe 1s cubic-bezier(.7,0,.2,1) forwards}
 @keyframes wipe{0%,45%{transform:none;opacity:1}100%{transform:translateX(-101%);opacity:.6}}
-.sl{width:55%;accent-color:#e8b45a;touch-action:none}
+.sl{width:55%;accent-color:#35d6ff;touch-action:none}
 body.calm *,body.calm *::before{animation:none!important;transition:none!important}body.calm #wipe{display:none}body.calm #spin{animation:rot 1.2s linear infinite!important}
 </style>`);
 $('load')?.insertAdjacentHTML('beforeend','<div id="spin" role="status" aria-label="Loading"></div>');
@@ -38,7 +38,7 @@ draw=function(){if(!inLobby())return prevDraw();
   show3.wheels.forEach(w=>{w.position.y=.45-show3.position.y;if(UI.swap<1)w.rotation.x-=dt*14});
   const open=$('panel').style.display==='block';UI.zoom+=((open?1:0)-UI.zoom)*Math.min(1,dt*4);
   hcam.aspect=W/H;hcam.position.set(Math.sin(t*.23)*1.3,3.1+Math.sin(t*.31)*.3-UI.zoom*.4,11.5-UI.zoom*1.2+Math.cos(t*.19)*.35);hcam.lookAt(0,.6,0);hcam.setViewOffset(W,H,W*.09,0,W,H);
-  key.intensity=2.2+Math.sin(t*.9)*.25;rim.position.x=Math.cos(t*.35)*8;rim.position.z=Math.sin(t*.35)*6-2;ring.material.color.setHSL(.1,.75,.55+Math.sin(t*2)*.08);
+  key.intensity=2.2+Math.sin(t*.9)*.25;rim.position.x=Math.cos(t*.35)*8;rim.position.z=Math.sin(t*.35)*6-2;ring.material.color.setHSL(.53,.9,.55+Math.sin(t*2)*.08);
   R.setRenderTarget(null);R.render(hall,hcam);engine()};
 /* panels, lobby entrance and race-start wipe */
 const hideP=hide,showP=show;let closing;

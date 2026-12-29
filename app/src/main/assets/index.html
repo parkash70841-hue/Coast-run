@@ -75,23 +75,23 @@ button:active{transform:scale(.93);filter:brightness(1.6)}
 /* showroom skin */
 #load{background-position:center;justify-content:flex-end;align-items:flex-start;padding:28px 40px}
 #load h1{font:700 44px 'Chakra Petch',sans-serif;letter-spacing:14px;color:#fff;background:none;filter:none;margin:0}
-#load::after{background:linear-gradient(20deg,#05070cf5,#05070c00 60%)}#bar{width:100%;height:2px;transform:none;border:0;background:#fff2}#bar i{background:#e8b45a}#pct{font-size:12px;letter-spacing:4px;color:#aab}
+#load::after{background:linear-gradient(20deg,#05070cf5,#05070c00 60%)}#bar{width:100%;height:2px;transform:none;border:0;background:#fff2}#bar i{background:#35d6ff}#pct{font-size:12px;letter-spacing:4px;color:#aab}
 .box,#panel{background:#0a0d14d9;border:1px solid #ffffff18;box-shadow:0 20px 50px #000a;border-radius:4px}
 button,#lobby button,#panel button{background:#ffffff0d;border:1px solid #ffffff26;border-radius:3px;box-shadow:none}
-#lobby .sel,#play button.sel{background:#e8b45a22;border-color:#e8b45a;box-shadow:inset 3px 0 #e8b45a}
-#prof{border-radius:3px;border:1px solid #ffffff18;border-left:3px solid #e8b45a}
-#av{border-radius:4px;background:#1c2230;font:700 20px 'Chakra Petch';box-shadow:inset 0 -3px var(--ac,#e8b45a)}
+#lobby .sel,#play button.sel{background:#35d6ff22;border-color:#35d6ff;box-shadow:inset 3px 0 #35d6ff}
+#prof{border-radius:3px;border:1px solid #ffffff18;border-left:3px solid #35d6ff}
+#av{border-radius:4px;background:#1c2230;font:700 20px 'Chakra Petch';box-shadow:inset 0 -3px var(--ac,#35d6ff)}
 #wallet{position:absolute;right:250px;top:10px;display:flex;gap:8px}#wallet span{background:#0a0d14d9;border:1px solid #ffffff18;padding:6px 12px}
 .g{color:#63e6ff}.c{color:#ffd46b}
 #nav{left:14px;bottom:10px;gap:0;padding:0}#lobby #nav button{border:0;border-right:1px solid #ffffff18;min-width:74px;padding:13px 10px;font-size:12px}#nav button::before{content:none!important}
-#play{border-radius:4px}#play #start{animation:none;background:#e8b45a;color:#14100a;font-style:normal;letter-spacing:6px;font-size:22px;text-shadow:none}
+#play{border-radius:4px}#play #start{animation:none;background:#35d6ff;color:#14100a;font-style:normal;letter-spacing:6px;font-size:22px;text-shadow:none}
 #car3{position:absolute;left:18px;bottom:66px;width:190px;font-size:11px;letter-spacing:1px;pointer-events:none;text-transform:uppercase}
-.st{display:grid;grid-template-columns:62px 1fr;align-items:center;gap:6px;margin-top:3px}.st i{height:3px;background:linear-gradient(90deg,#e8b45a var(--v),#ffffff22 0)}
-#panel{animation:none;border-top:2px solid #e8b45a}#panel h2{font-style:normal;letter-spacing:4px;color:#fff;text-shadow:none;font-size:20px}
-#panel .it{border-radius:2px;border-left:2px solid #ffffff22;background:linear-gradient(90deg,#e8b45a22 var(--q,0%),#ffffff08 var(--q,0%))}
-#panel [data-a^=claim],#panel [data-a^=up],#panel [data-a=buyb],#panel [data-x]{background:#e8b45a;color:#14100a}
+.st{display:grid;grid-template-columns:62px 1fr;align-items:center;gap:6px;margin-top:3px}.st i{height:3px;background:linear-gradient(90deg,#35d6ff var(--v),#ffffff22 0)}
+#panel{animation:none;border-top:2px solid #35d6ff}#panel h2{font-style:normal;letter-spacing:4px;color:#fff;text-shadow:none;font-size:20px}
+#panel .it{border-radius:2px;border-left:2px solid #ffffff22;background:linear-gradient(90deg,#35d6ff22 var(--q,0%),#ffffff08 var(--q,0%))}
+#panel [data-a^=claim],#panel [data-a^=up],#panel [data-a=buyb],#panel [data-x]{background:#35d6ff;color:#14100a}
 .sw{display:inline-block;width:34px;height:18px;margin-right:10px;vertical-align:middle;border:1px solid #fff5}
-.tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:10px 0}.tiles div{background:#ffffff0a;padding:10px;text-align:center}.tiles b{display:block;font-size:22px;color:#e8b45a}
+.tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:10px 0}.tiles div{background:#ffffff0a;padding:10px;text-align:center}.tiles b{display:block;font-size:22px;color:#35d6ff}
 </style></head><body>
 <div id="stage"><canvas id="c"></canvas><div id="grade"></div>
 <div id="hud"><span id="spd"></span><span id="time"></span><span id="dist"></span></div>
@@ -450,7 +450,7 @@ const hudDraw=draw;
 draw=function(){hudDraw();const s=$('spd');$('hud').appendChild(s);s.style.top=(H-106)+'px';s.style.setProperty('--p',Math.min(270,v/320*270)+'deg');s.innerHTML=`<b>${Math.round(v)}</b><small>km/h</small>`;$('nitro').style.setProperty('--n',nitro+'%');$('nitro').textContent='Nitro'};
 lobby();
 const URL_='https://claude.ai/artifact/RTQ2wbvF3jy7u4MfvaukZG';
-S.gems??=10;S.friends??=[];S.accent??='#e8b45a';
+S.gems??=10;S.friends??=[];S.accent??='#35d6ff';
 /* cars: cost, currency, colour, speed, accel, handling, nitro, armour (out of 10) */
 const RIDES={Sunburst:[0,'coins','#d99a1f',4,4,5,4,4],Comet:[600,'coins','#1c8fb0',6,6,4,5,3],Viper:[1500,'coins','#a5161b',8,7,6,5,4],Titan:[2400,'coins','#2f4a38',6,4,5,6,9],Phantom:[30,'gems','#14161d',9,8,7,7,5],Nova:[70,'gems','#dfe4ea',10,9,8,9,6]};
 for(const k in SHOPCARS)delete SHOPCARS[k];
@@ -493,8 +493,8 @@ const hall=new THREE.Scene();hall.background=new THREE.Color(0x05070c);hall.envi
 const show3=makeCar('#d99a1f');hall.add(show3);
 mesh(new THREE.CylinderGeometry(4.2,4.4,.25,64),mat('#11141c',.18,.8),0,-.14,0,hall);
 mesh(new THREE.PlaneGeometry(200,200),mat('#06080d',.5,.4),0,-.28,0,hall).rotation.x=-Math.PI/2;
-const ring=mesh(new THREE.TorusGeometry(4.3,.025,6,96),new THREE.MeshBasicMaterial({color:0xe8b45a}),0,.02,0,hall);ring.rotation.x=Math.PI/2;
-for(let i=-4;i<=4;i++)mesh(Box(.06,9,.06),new THREE.MeshBasicMaterial({color:i%2?0x2a3a55:0x6b5530}),i*3.4,4,-12,hall);
+const ring=mesh(new THREE.TorusGeometry(4.3,.025,6,96),new THREE.MeshBasicMaterial({color:0x35d6ff}),0,.02,0,hall);ring.rotation.x=Math.PI/2;
+for(let i=-4;i<=4;i++)mesh(Box(.06,9,.06),new THREE.MeshBasicMaterial({color:i%2?0x2a3a55:0x1d4a7a}),i*3.4,4,-12,hall);
 const key=new THREE.SpotLight(0xfff1dc,2.2,60,.7,.8);key.position.set(5,10,6);key.castShadow=true;const rim=new THREE.PointLight(0x4aa8ff,2,25);rim.position.set(-7,3,-4);hall.add(key,rim);
 const hcam=new THREE.PerspectiveCamera(36,2,.1,100);
 const inLobby=()=>$('lobby').style.display!='none';
@@ -521,7 +521,7 @@ PANELS.shop=()=>show('GARAGE',`<p>${money(S.coins)} and ${money(S.gems,'gems')}<
 PANELS.inv=()=>show('SKINS',Object.entries(PAINTS).map(([k,p])=>row(`<i class="sw" style="background:${p[3]=='stripes'?`linear-gradient(${p[1]} 35%,#fff 35% 65%,${p[1]} 65%)`:p[1]||RIDES[S.car][2]}"></i>${k}`,S.paint==k?'Equipped':S.paints.includes(k)?xb('Equip','skin:'+k):xb(p[0]+' '+(p[2]||'coins'),'skin:'+k))).join(''));
 PANELS.prof=()=>{show('PROFILE',`<div style="display:flex;gap:14px;align-items:center">${av(72)}<div style="flex:1"><input id="nm" maxlength="14" value="${esc(S.name)}"><div>${rank()}, level ${level()}</div><div class="st" style="grid-template-columns:90px 1fr"><span>${S.xp%500}/500 XP</span><i style="--v:${S.xp%500/5}%"></i></div></div></div>
 <div class="tiles">${[['Races',S.stat.races],['Wins',S.stat.wins],['Podiums',S.podium],['Km',Math.round(S.stat.km||0)],['Coins',S.coins],['Gems',S.gems],['Cars',S.cars.length],['Skins',S.paints.length]].map(a=>`<div><b>${a[1]||0}</b>${a[0]}</div>`).join('')}</div>`+
-  row('Badge colour',['#e8b45a','#63e6ff','#ff4f7b','#7dff8a'].map(c_=>`<button data-x="accent:${c_}" style="background:${c_};width:34px;height:26px" aria-label="Badge colour"></button>`).join(' '))+MAPS.map(m=>row(m.n+' best',S.best[m.id]?S.best[m.id].toFixed(2)+' s':'No time yet')).join(''))};
+  row('Badge colour',['#35d6ff','#63e6ff','#ff4f7b','#7dff8a'].map(c_=>`<button data-x="accent:${c_}" style="background:${c_};width:34px;height:26px" aria-label="Badge colour"></button>`).join(' '))+MAPS.map(m=>row(m.n+' best',S.best[m.id]?S.best[m.id].toFixed(2)+' s':'No time yet')).join(''))};
 const myCode=()=>{const m=MAPS.find((m,i)=>i==map);return S.best[m.id]?m.id+'-'+Math.round(S.best[m.id]*100):''};
 PANELS.friends=()=>show('FRIENDS',row(myCode()?`Your best-time challenge · ${MAPS[map].n}: <b>${myCode()}</b>`:`Finish ${MAPS[map].n} once to unlock a best-time challenge code`,xb('Share challenge','invite'))+`<textarea id="inv" readonly rows="3" style="display:none;width:100%;user-select:text"></textarea>
 <p>Friend challenges are asynchronous: exchange best-time codes and race the recorded ghost. This build does not yet support live head-to-head multiplayer or accounts/cloud sync.</p>
@@ -546,7 +546,7 @@ finish=function(){const p=place_(),l=level(),n=rivals.length+1;finishOld();const
 lobby();
 if('serviceWorker' in navigator && location.protocol!=='file:') navigator.serviceWorker.register('./sw.js').catch(()=>{});
 let deferredInstall=null;
-window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredInstall=e;const b=document.createElement('button');b.id='installApp';b.textContent='Install Coast Run';b.style.cssText='position:absolute;right:14px;bottom:74px;z-index:12;padding:10px 14px;background:#e8b45a;color:#14100a';b.onclick=async()=>{if(!deferredInstall)return;deferredInstall.prompt();await deferredInstall.userChoice;deferredInstall=null;b.remove()};document.body.appendChild(b)});
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredInstall=e;const b=document.createElement('button');b.id='installApp';b.textContent='Install Coast Run';b.style.cssText='position:absolute;right:14px;bottom:74px;z-index:12;padding:10px 14px;background:#35d6ff;color:#14100a';b.onclick=async()=>{if(!deferredInstall)return;deferredInstall.prompt();await deferredInstall.userChoice;deferredInstall=null;b.remove()};document.body.appendChild(b)});
 window.addEventListener('appinstalled',()=>{document.getElementById('installApp')?.remove()});
 let pr=0;const iv=setInterval(()=>{pr+=4;$('fill').style.width=pr+'%';$('pct').textContent='Loading '+pr+'%';if(pr>=100){clearInterval(iv);$('load').remove()}},80);
 </script><script src="peerjs.min.js"></script>
@@ -556,4 +556,8 @@ let pr=0;const iv=setInterval(()=>{pr+=4;$('fill').style.width=pr+'%';$('pct').t
 <script src="features.js"></script>
 <script src="cannon.min.js"></script>
 <script src="gfx.js"></script>
+<script src="maps.js"></script>
+<script src="lobby.js"></script>
+<script src="arena.js"></script>
+<script src="pro2.js"></script>
 </body></html>
