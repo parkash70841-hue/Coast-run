@@ -95,6 +95,6 @@ function picture(car,paint){const key_=car+'|'+paint;if(pics[key_])return pics[k
 const card=(on,title,img,info,action)=>`<div class="card${on?' on':''}"><b>${title}</b><img alt="${title}" src="${img}"><div>${action}</div>${info}</div>`;
 PANELS.shop=()=>show('GARAGE',`<p>${money(S.coins)} and ${money(S.gems,'gems')}</p><div class="cards">`+Object.entries(RIDES).map(([k,a])=>card(S.car==k,k,picture(k,'Factory'),`<small>${SKILLS[k][0]}: ${SKILLS[k][1]}</small>${bars(a)}`,
   S.car==k?'Selected':S.cars.includes(k)?xb('Select','ride:'+k):xb('Buy · '+a[0]+' '+a[1],'ride:'+k))).join('')+'</div>'+
-  Object.entries(UPS).map(([k,t])=>row(`${t}, level ${S.up[k]}/5`,S.up[k]<5?btn('up:'+k,200*(S.up[k]+1)+' coins'):'Max')).join('')+row('Nitro boosters: '+S.boost,btn('buyb','Buy, 80 coins'))+row('Use a booster next race',xb(S.useBoost?'On':'Off','useb'))+row('300 coins',xb('Trade 5 gems','trade')));
+  Object.entries(UPS).map(([k,t])=>row(`${t}, level ${S.up[k]}/5`,S.up[k]<5?btn('up:'+k,1200*(S.up[k]+1)+' coins'):'Max')).join('')+row('Nitro boosters: '+S.boost,btn('buyb','Buy, 300 coins'))+row('Use a booster next race',xb(S.useBoost?'On':'Off','useb'))+row('300 coins',xb('Trade 5 gems','trade')));
 PANELS.inv=()=>show('SKINS',`<p>${money(S.coins)} and ${money(S.gems,'gems')}</p><div class="cards">`+Object.entries(PAINTS).map(([k,p])=>card(S.paint==k,k,picture(S.car,k),'',S.paint==k?'Equipped':S.paints.includes(k)?xb('Equip','skin:'+k):xb('Buy · '+p[0]+' '+(p[2]||'coins'),'skin:'+k))).join('')+'</div>');
 lobby();

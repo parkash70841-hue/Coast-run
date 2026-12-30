@@ -236,9 +236,9 @@ function ko(id,by,weapon){
     if(k.who=='me'){
       charge=Math.min(100,charge+32);
       const streakNames=['','','DOUBLE KILL!','TRIPLE KILL!','UNSTOPPABLE!','RAMPAGE!'];
-      const label=wasLeader?'BOUNTY CLAIMED! +50':(streakNames[Math.min(5,k.streak)]||'ELIMINATED '+t.name.toUpperCase());
+      const label=wasLeader?'BOUNTY CLAIMED! +15':(streakNames[Math.min(5,k.streak)]||'ELIMINATED '+t.name.toUpperCase());
       say(label,1500);
-      if(wasLeader){S.coins+=50;save()}
+      if(wasLeader){S.coins+=15;save()}
       if(k.streak>=2)sfx(660,.18,.22,'sawtooth',0,'fx',1320);
     }
   }
@@ -520,7 +520,7 @@ function arenaEnd(){
   const sortVal=f=>AR.mode==='koth'?f.pts:(AR.mode==='lms'?(f.lives*1000+f.score*10-f.deaths):f.score*100-f.deaths);
   const rank_=AR.f.slice().sort((a,b)=>sortVal(b)-sortVal(a));
   const me2=me_(),p=rank_.indexOf(me2)+1,kills=me2.score;
-  const c_=50+kills*35+(p==1?180:p<=3?70:0),xpGain=100+kills*30+(p==1?120:0);
+  const c_=20+kills*8+(p==1?80:p<=3?30:0),xpGain=100+kills*30+(p==1?120:0);
   S.coins+=c_;S.xp+=xpGain;S.stat.races=(S.stat.races||0)+1;if(p==1)S.stat.wins=(S.stat.wins||0)+1;save();
   const metric=f=>AR.mode==='koth'?`${Math.round(f.pts)} pts · ${f.score} KO`:AR.mode==='lms'?`${f.lives} lives · ${f.score} KO`:`${f.score} KO · ${f.dmgDealt} dmg`;
   show(p==1?'ARENA CHAMPION':'ARENA RESULTS · '+ARENA_MODES[AR.mode].name.toUpperCase(),
@@ -658,7 +658,7 @@ if(typeof NET!=='undefined'){
     if(m.t=='a'&&f.who=='remote'){f.net={x:num(m.x,-60,60),z:num(m.z,-60,60),y:num(m.y,0,20),h:num(m.h,-1e4,1e4),hp:num(m.hp,0,100),sh:num(m.sh,0,100),ov:m.ov?1:0};f.score=Math.max(f.score,num(m.score,0,999)|0);if(Number.isFinite(+m.pts))f.pts=Math.max(f.pts,+m.pts);if(Number.isFinite(+m.lives))f.lives=num(m.lives,0,5)|0}
     if(m.t=='shot'&&f.who=='remote')shoot(f,!!m.r,false);
     if(m.t=='mine'&&f.who=='remote')dropMine(f,false);
-    if(m.t=='hit'&&f.who!=='remote')damage(f,num(m.n,0,50),m.by,m.w);
+    if(m.t=='hit'&&f.who!=='remote')damage(f,num(m.n,0,90),m.by,m.w);
     if(m.t=='ko')ko(m.to,m.by,m.w);
   };
   const hostA=onHost;onHost=function(c,m){if(m&&['a','shot','mine','hit','ko','az'].includes(m.t)&&NET.conns.includes(c)){send(m,c);return take(m)}hostA(c,m)};

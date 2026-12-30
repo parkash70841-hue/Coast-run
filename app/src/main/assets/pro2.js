@@ -1,6 +1,7 @@
 /* F1 cars, rooms as the friend system, 3D loading, controller/keyboard/mouse, combat arena and theme. */
 /* ---------- F1 bodies for every car ---------- */
 RIDES.Sunburst[2]='#d99a1f';
+const shapes=body;
 body=function(G,k){if(G.ride===k)return;G.ride=k;const keep=G.children.filter(o=>cracks.includes(o)||flames.includes(o)||o.material===neonM||o.material===brakeM);f1(G);keep.forEach(o=>G.add(o))};
 [me,show3,model].forEach(g=>g.ride=null);SKILLS.Sunburst[0]='Repair';
 if(S.accent=='#35d6ff'||S.accent=='#e8b45a')S.accent='#35d6ff';
