@@ -28,10 +28,47 @@ const lobbyL=lobby;lobby=function(){lobbyL();const m=MAPS[map];
   <div class="row">${btn('mode:0','Offline')}${btn('mode:1','Friend')}${btn('diff',DIFF[diff][0])}</div>${friend?`<input id="code" placeholder="Friend’s code (or blank)" value="${esc(code)}">`:''}<button id="start" data-a="go">RACE</button>`;
   $('play').querySelectorAll('[data-a^=mode]')[+friend].className='sel'};
 PANELS.maps=()=>show('CHOOSE TRACK','<div class="maps">'+MAPS.map((m,i)=>`<button class="mapcard ${i==map?'sel':''} ${open_(i)?'':'lock'}" data-a="map:${i}" style="background-image:url(${MAP_PICS[i]})"><span><small>${open_(i)?m.len/1000+' KM':m.need.toUpperCase()}</small>${m.n}</span></button>`).join('')+'</div>');
-PANELS.prof=()=>{const st=S.stat,races=st.races||0,best=MAPS.map((m,i)=>[m,i]).filter(a=>S.best[a[0].id]);
-  show('DRIVER PROFILE',`<div class="hero">${av(70)}<div style="flex:1"><input id="nm" maxlength="14" value="${esc(S.name)}" aria-label="Driver name"><div>${rank()} · Level ${level()}</div><div class="xp"><i style="width:${S.xp%500/5}%"></i></div><small>${500-S.xp%500} XP to level ${level()+1}</small></div><img alt="${S.car}" src="${picture(S.car,S.paint)}"></div>
-  <div class="tiles">${[['Races',races],['Wins',st.wins||0],['Win rate',(races?Math.round(100*(st.wins||0)/races):0)+'%'],['Podiums',S.podium],['Km driven',Math.round(st.km||0)],['Coins picked',st.coins||0],['Cars',S.cars.length+'/'+Object.keys(RIDES).length],['Skins',S.paints.length]].map(a=>`<div><b>${a[1]}</b>${a[0]}</div>`).join('')}</div>
-  ${row('Badge colour',['#35d6ff','#63e6ff','#ff4f7b','#7dff8a'].map(c_=>`<button data-x="accent:${c_}" style="background:${c_};width:34px;height:26px" aria-label="Badge colour"></button>`).join(' '))}<div class="maps">${best.map(([m,i])=>`<div class="mapcard" style="position:relative;height:80px;background:url(${MAP_PICS[i]}) center/cover"><span><small>BEST ${S.best[m.id].toFixed(2)} s</small>${m.n}</span></div>`).join('')||'<p>Finish a race to record a best time.</p>'}</div>`)};
+document.head.insertAdjacentHTML('beforeend',`<style>
+.pr-hero{position:relative;overflow:hidden;display:flex;align-items:center;gap:14px;padding:16px;border-radius:14px;background:linear-gradient(120deg,#0f2442,#1f1340 55%,#2e1b0f);border:1px solid #35d6ff66;box-shadow:0 12px 30px #00000066,inset 0 1px 0 #ffffff22;margin-bottom:10px}
+.pr-hero::after{content:'';position:absolute;right:-40px;top:-40px;width:160px;height:160px;border-radius:50%;background:radial-gradient(circle,#35d6ff33,transparent 70%);pointer-events:none}
+@media(max-width:560px){.pr-hero{flex-direction:column;text-align:center}.pr-hero img{width:150px!important}}
+.pr-meta{flex:1;min-width:0;z-index:1}
+.pr-meta input{width:100%;max-width:240px;font-size:24px;font-weight:900;font-style:italic;letter-spacing:.6px;background:none;color:#fff;border:0;border-bottom:2px solid #35d6ff88;padding:2px 0;margin-bottom:4px}
+.pr-badges{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:4px 0 6px}
+@media(max-width:560px){.pr-badges{justify-content:center}}
+.pr-tag{display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:999px;font-size:10px;font-weight:800;letter-spacing:.8px;background:#0a1628cc;border:1px solid #35d6ff66;color:#8be9ff;text-transform:uppercase}
+.pr-tag.gold{border-color:#ffd23f88;color:#ffe27a;background:#292008cc}
+.pr-xp{height:9px;background:#ffffff1c;border-radius:999px;overflow:hidden;margin:6px 0 3px;box-shadow:inset 0 1px 3px #000}
+.pr-xp i{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,#35d6ff,#8b5cf6,#ec4899);box-shadow:0 0 10px #35d6ff88}
+.pr-carwrap{display:flex;flex-direction:column;align-items:center;gap:4px;z-index:1}
+.pr-carwrap img{width:176px;border-radius:10px;border:1px solid #35d6ff55;box-shadow:0 8px 20px #00000066;background:#09101dcc}
+.pr-carwrap small{font-size:10px;letter-spacing:1.3px;text-transform:uppercase;color:#9edfff;font-weight:700}
+.pr-stats{display:grid;grid-template-columns:repeat(5,1fr);gap:7px;margin:10px 0}
+@media(max-width:600px){.pr-stats{grid-template-columns:repeat(2,1fr)}}
+.pr-stat{padding:9px 8px;border-radius:10px;background:linear-gradient(150deg,#0f1a2ee6,#0a101ee6);border:1px solid #ffffff1a;text-align:center}
+.pr-stat b{display:block;font-size:18px;font-weight:900;color:#fff;font-style:italic}
+.pr-stat span{font-size:9px;letter-spacing:1.1px;text-transform:uppercase;color:#8aa6c9;font-weight:700}
+.pr-swatches{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.pr-sw{width:30px;height:26px;border-radius:8px;border:2px solid #ffffff33!important;padding:0!important}
+.pr-sw.sel{border-color:#fff!important;box-shadow:0 0 12px #ffffffaa;transform:scale(1.1)}
+.pr-bar{display:flex;gap:7px;flex-wrap:wrap;margin:10px 0 4px}
+.pr-bar button{flex:1;min-width:90px;padding:8px 10px!important;border-radius:9px!important;font-size:11px!important;font-weight:800!important;letter-spacing:1px!important;text-transform:uppercase}
+.pr-sec{font-size:10px;letter-spacing:1.6px;text-transform:uppercase;color:#7de6ff;font-weight:800;margin:10px 0 6px}
+</style>`);
+PANELS.prof=()=>{const st=S.stat,races=st.races||0,wins=st.wins||0,wr=races?Math.round(100*wins/races):0,best=MAPS.map((m,i)=>[m,i]).filter(a=>S.best[a[0].id]);
+  const tagTxt=S.tag||'';
+  const stats=[['Races',races],['Wins',wins],['Win Rate',wr+'%'],['Podiums',S.podium||0],['Km Driven',Math.round(st.km||0)],['Coins',st.coins||0],['Cars',S.cars.length+'/'+Object.keys(RIDES).length],['Skins',S.paints.length],['Friends',(S.friends||[]).length],['Tracks Won',best.length+'/'+MAPS.length]];
+  show('DRIVER PROFILE',
+    `<div class="pr-hero">${av(76)}<div class="pr-meta"><input id="nm" maxlength="14" value="${esc(S.name)}" aria-label="Driver name">`+
+    `<div class="pr-badges"><span class="pr-tag gold">${rank()} · LV ${level()}</span>${tagTxt?`<span class="pr-tag">${esc(tagTxt)}</span><button class="cr-mini" data-f="copytag">Copy Tag</button>`:''}</div>`+
+    `<div class="pr-xp"><i style="width:${S.xp%500/5}%"></i></div><small style="color:#b8d4f4">${S.xp%500}/500 XP · ${500-S.xp%500} XP to Level ${level()+1}</small></div>`+
+    `<div class="pr-carwrap"><img alt="${esc(S.car)}" src="${picture(S.car,S.paint)}"><small>${esc(S.car)} · ${esc(S.paint)}</small></div></div>`+
+    `<div class="pr-stats">${stats.map(a=>`<div class="pr-stat"><b>${a[1]}</b><span>${a[0]}</span></div>`).join('')}</div>`+
+    row('Profile Badge Colour',`<div class="pr-swatches">${['#35d6ff','#63e6ff','#ff4f7b','#7dff8a','#ffd23f','#a855f7'].map(c_=>`<button class="pr-sw ${S.accent===c_?'sel':''}" data-x="accent:${c_}" style="background:${c_}" aria-label="Badge colour"></button>`).join('')}</div>`)+
+    `<div class="pr-bar"><button data-a="shop">Garage</button><button data-a="inv">Skins</button><button data-a="friends">Friends</button><button data-a="multi">Multiplayer</button></div>`+
+    `<div class="pr-sec">Personal Track Records (${best.length}/${MAPS.length})</div>`+
+    `<div class="maps">${best.map(([m,i])=>`<div class="mapcard" style="position:relative;height:78px;border-radius:10px;background:url(${MAP_PICS[i]}) center/cover"><span><small>BEST ${S.best[m.id].toFixed(2)} S</small>${esc(m.n)}</span></div>`).join('')||'<p style="color:#9bb5d4;font-size:12px">Finish any race to record your first personal best time.</p>'}</div>`
+  )};
 /* ---------- rivals crash into traffic and each other ---------- */
 function crashRival(r,z,power){r.v*=.6;r.cool=1.4;r.spin=1;r.hp=(r.hp||0)+power;const near=z>-6&&z<120;
   if(near)for(let i=0;i<22;i++)glow.emit(r.lane*6+rnd(1.5),.7,-z,rnd(9),Math.random()*5,rnd(9),.5,.35,'#ff9a2e',12);

@@ -1,5 +1,5 @@
 /* Live rooms for up to 4 players over WebRTC (PeerJS) + upgraded Friends & Room Lobby system. */
-const NET={peer:null,conns:[],host:false,code:'',players:{},order:[],grid:{},me:'',racing:false,done:false,msg:'',results:{},starting:false,timer:0,stageTimer:0,joinTimeout:0,joined:false,stage:'idle',reconnecting:false,iceServers:null,hasTurn:false,icePromise:null,chat:[],inviteFor:''};
+const NET={peer:null,conns:[],host:false,code:'',players:{},order:[],grid:{},me:'',racing:false,done:false,msg:'',results:{},starting:false,timer:0,stageTimer:0,joinTimeout:0,joined:false,stage:'idle',reconnecting:false,iceServers:null,hasTurn:false,icePromise:null,chat:[],inviteFor:'',mode:'race',arenaMode:'dm',pickingMap:false};
 const PRE='coastrun-om-',num=(n,a,b)=>Number.isFinite(n)?Math.max(a,Math.min(b,n)):a,nm=s=>String(s||'Driver').slice(0,14);
 /* Deterministic staggered 2x2 starting grid (2 players start side-by-side at d=6; 3-4 players fill row 2 at d=0). */
 const GRID_SLOTS=[{lane:-.62,d:6},{lane:.62,d:6},{lane:-.62,d:0},{lane:.62,d:0}];
@@ -121,6 +121,18 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 .cr-sec{font-size:11px;letter-spacing:1.8px;text-transform:uppercase;color:#7de6ff;margin:12px 0 6px;font-weight:800}
 .cr-fgrid{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0}.cr-fgrid input{flex:1;min-width:110px;margin:0!important}
 .cr-notice{padding:8px 11px;border-radius:9px;background:linear-gradient(90deg,#132c4d,#1a2244);border:1px solid #35d6ff66;font-size:12px;color:#e4f8ff;margin:0 0 9px}
+
+.cr-mappick{margin:8px 0;padding:10px;border-radius:12px;background:#080f1df2;border:1px solid #35d6ff55}
+.cr-mappick-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(122px,1fr));gap:7px;margin-top:6px;max-height:190px;overflow-y:auto;padding-right:2px}
+.cr-mcard{position:relative;height:66px;padding:0!important;border-radius:9px!important;overflow:hidden;border:2px solid #ffffff26!important;background-size:cover;background-position:center;text-align:left}
+.cr-mcard.sel{border-color:#35d6ff!important;box-shadow:0 0 14px #35d6ff66}
+.cr-mcard.arena{background:linear-gradient(135deg,#3d1020,#1c1038)!important;border-color:#ff4f7b66!important}
+.cr-mcard.arena.sel{border-color:#ff5e3a!important;box-shadow:0 0 14px #ff5e3a88}
+.cr-mcard span{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:flex-end;padding:5px 7px;background:linear-gradient(180deg,#0000 10%,#050914e6 95%);font-size:11px;font-weight:800;color:#fff;line-height:1.15}
+.cr-mcard small{font-size:9px;color:#7de6ff;letter-spacing:.8px;text-transform:uppercase}
+.cr-mcard.arena small{color:#ff8ea8}
+.cr-mcard.lock{filter:grayscale(1) brightness(.55)}
+.cr-launch-bar [data-n=go].arena-go{color:#fff!important;background:linear-gradient(100deg,#ff5e3a,#ff2a6d,#ff5e3a)!important;box-shadow:0 4px 20px #ff3b5c66}
 </style>`);
 
 function iceEndpoint(){
@@ -175,7 +187,7 @@ function buildGrid(){
   NET.grid=grid;
   return grid;
 }
-function roster(){buildGrid();send({t:'roster',players:NET.players,order:NET.order,map:NET.map})}
+function roster(){buildGrid();send({t:'roster',players:NET.players,order:NET.order,map:NET.map,mode:NET.mode,arenaMode:NET.arenaMode})}
 function pushChat(who,text){
   const clean=String(text||'').trim().slice(0,90);
   if(!clean)return;
@@ -232,9 +244,24 @@ function panel(){if(NET.racing)return;
     const kickBtn=(NET.host&&!isMe)?`<button class="cr-mini" data-n="kick:${esc(p.id)}" title="Remove player">Kick</button>`:'';
     return `<div class="cr-pcard ${isMe?'me':''}" style="--carc:${esc(carColor)}"><div class="cr-pmeta"><span class="cr-slot">P${p.slot+1}</span><div class="cr-pinfo"><b>${esc(p.n)}${isMe?' (YOU)':''}</b><small>${esc(p.car||'Sunburst')}${p.tag?' · '+esc(p.tag):''}</small></div></div><div class="cr-pacts">${status}${addBtn}${kickBtn}</div></div>`;
   }).join('');
-  const trackHtml=`<div class="cr-track-banner" style="${pic?`background-image:url(${pic})`:'background:linear-gradient(135deg,#132a4a,#0c1528)'}">`+
-    `<div class="cr-track-top"><span class="cr-pill">2×2 Grid</span>${NET.host?'<button class="cr-mini" data-n="map">Change Track</button>':''}</div>`+
-    `<div class="cr-track-name">${esc(mObj.n)}</div><div class="cr-track-sub">${(mObj.len/1000).toFixed(1)} KM · LIVE MULTIPLAYER</div></div>`;
+  const isArena=NET.mode==='arena';
+  const aModes=(typeof ARENA_MODES!=='undefined')?ARENA_MODES:{dm:{name:'Deathmatch'},koth:{name:'King of the Hill'},lcs:{name:'Last Car Standing'}};
+  const aLabel=(aModes[NET.arenaMode]||aModes.dm).name;
+  const trackHtml=isArena
+    ?`<div class="cr-track-banner" style="background:linear-gradient(135deg,#3d1024,#161038 65%,#0a1324);border-color:#ff5e3a88">`+
+      `<div class="cr-track-top"><span class="cr-pill warn">Combat Arena</span>${NET.host?`<button class="cr-mini" data-n="togglemap">${NET.pickingMap?'Close':'Select Map'}</button>`:''}</div>`+
+      `<div class="cr-track-name">${esc(aLabel)}</div><div class="cr-track-sub">COMBAT ARENA · LIVE MULTIPLAYER</div></div>`
+    :`<div class="cr-track-banner" style="${pic?`background-image:url(${pic})`:'background:linear-gradient(135deg,#132a4a,#0c1528)'}">`+
+      `<div class="cr-track-top"><span class="cr-pill">2×2 Grid</span>${NET.host?`<button class="cr-mini" data-n="togglemap">${NET.pickingMap?'Close':'Select Map'}</button>`:''}</div>`+
+      `<div class="cr-track-name">${esc(mObj.n)}</div><div class="cr-track-sub">${(mObj.len/1000).toFixed(1)} KM · LIVE MULTIPLAYER</div></div>`;
+  const mapPickerHtml=(NET.host&&NET.pickingMap)?`<div class="cr-mappick"><div class="cr-track-top"><b style="font-size:11px;letter-spacing:1.4px;color:#8be9ff;text-transform:uppercase">Choose Race Track or Combat Arena</b><button class="cr-mini" data-n="togglemap">Done</button></div><div class="cr-mappick-grid">`+
+    MAPS.map((mm,i)=>{
+      const ok=open_(i);
+      const mp=(typeof MAP_PICS!=='undefined'&&MAP_PICS[i])?MAP_PICS[i]:'';
+      return `<button class="cr-mcard ${!isArena&&NET.map===i?'sel':''} ${ok?'':'lock'}" ${ok?`data-n="setmap:${i}"`:'disabled'} style="${mp?`background-image:url(${mp})`:''}"><span><small>${ok?(mm.len/1000).toFixed(1)+' KM':esc(mm.need||'Locked')}</small>${esc(mm.n)}</span></button>`;
+    }).join('')+
+    Object.entries(aModes).map(([mk,mv])=>`<button class="cr-mcard arena ${isArena&&NET.arenaMode===mk?'sel':''}" data-n="setarena:${esc(mk)}"><span><small>Combat Arena</small>${esc(mv.name)}</span></button>`).join('')+
+    `</div></div>`:'';
   const chatHtml=`<div class="cr-chat"><div class="cr-chat-log">${NET.chat.length?NET.chat.map(c=>`<div><b>${esc(c.n)}:</b> ${esc(c.m)}</div>`).join(''):'<div style="color:#7c93b2">Room comms online — say hi or call Arena!</div>'}</div>`+
     `<div class="cr-qbar">${['Ready!','Let\'s go!','Arena?','Rematch!','GG!'].map(q=>`<button data-q="${esc(q)}">${esc(q)}</button>`).join('')}</div>`+
     `<div class="cr-chat-in"><input id="rchat" maxlength="90" placeholder="Message racers…"><button class="cr-mini" data-n="chat">Send</button></div></div>`;
@@ -243,8 +270,9 @@ function panel(){if(NET.racing)return;
     `<div class="cr-room-hero"><div class="cr-code-box"><small><span class="cr-live-dot"></span>ROOM CODE · ${list.length}/4 RACERS</small><span class="cr-code-val">${NET.code}</span></div>`+
     `<div class="cr-pacts">${netBadge}<button class="cr-mini" data-n="copycode">Copy</button><button class="cr-mini" data-n="sharecode">Invite</button></div></div>`+
     `<div class="cr-grid2x2">${slotsHtml}</div>`+
+    mapPickerHtml+
     `<div class="cr-room-mid">${trackHtml}${chatHtml}</div>`+
-    `<div class="cr-launch-bar">${NET.host?(list.length>1?'<button data-n="go">Start race</button>':'<span class="cr-pill" style="flex:1;justify-content:center;padding:10px">Waiting for at least 1 friend to join…</span>'):`<button data-n="ready">${myReady?'Ready ✓ (Tap to pause)':'Set Ready'}</button>`}<button data-n="leave">Leave</button></div>`
+    `<div class="cr-launch-bar">${NET.host?(list.length>1?`<button data-n="go" class="${isArena?'arena-go':''}">${isArena?'Start Arena':'Start Race'}</button>`:'<span class="cr-pill" style="flex:1;justify-content:center;padding:10px">Waiting for at least 1 friend to join…</span>'):`<button data-n="ready">${myReady?'Ready ✓ (Tap to pause)':'Set Ready'}</button>`}<button data-n="leave">Leave</button></div>`
   );
   const log=$('panel').querySelector('.cr-chat-log');if(log)log.scrollTop=log.scrollHeight;
 }
@@ -302,7 +330,7 @@ function onHost(c,m){if(!m||!NET.conns.includes(c))return;const id=c.peer;
   else if((m.t==='s'||m.t==='fin')&&NET.players[id]){m.id=id;send(m,c);apply(m)}}
 function onGuest(m){if(!m)return;
   if(m.t==='welcome'){NET.joined=true;NET.stage='joined';clearInterval(NET.stageTimer);clearTimeout(NET.joinTimeout);NET.stageTimer=NET.joinTimeout=0;NET.msg='Joined room successfully.';return}
-  if(m.t==='roster'){NET.players=m.players;if(Array.isArray(m.order))NET.order=m.order;NET.map=num(m.map,0,MAPS.length-1)|0;Object.entries(NET.players).forEach(([id,p])=>{if(id!==NET.me)rememberRecent(p)});if(NET.players[NET.me]){NET.joined=true;NET.stage='joined';clearInterval(NET.stageTimer);clearTimeout(NET.joinTimeout);NET.stageTimer=NET.joinTimeout=0}NET.msg='';if(!NET.racing&&!run)panel()}
+  if(m.t==='roster'){NET.players=m.players;if(Array.isArray(m.order))NET.order=m.order;NET.map=num(m.map,0,MAPS.length-1)|0;if(m.mode==='arena'||m.mode==='race')NET.mode=m.mode;if(typeof m.arenaMode==='string')NET.arenaMode=m.arenaMode;Object.entries(NET.players).forEach(([id,p])=>{if(id!==NET.me)rememberRecent(p)});if(NET.players[NET.me]){NET.joined=true;NET.stage='joined';clearInterval(NET.stageTimer);clearTimeout(NET.joinTimeout);NET.stageTimer=NET.joinTimeout=0}NET.msg='';if(!NET.racing&&!run)panel()}
   else if(m.t==='chat'){pushChat(m.n||'Driver',m.m)}
   else if(m.t==='go')race(num(m.map,0,MAPS.length-1)|0,m.grid);
   else if(m.t==='no'){leaveRoom(String(m.why).slice(0,60));panel()}
@@ -393,24 +421,24 @@ function _drawNetTag(t,rankNum,name){
 }
 function _updateNetTags(){
   if(!_netTags.length)return;
-  const active=!!(NET.racing&&run&&!(typeof AR!=='undefined'&&AR.on));
+  const active=!!(run&&!(typeof AR!=='undefined'&&AR.on));
   if(!active){for(let i=0;i<_netTags.length;i++)_netTags[i].sp.visible=false;return}
-  /* Rank all active race participants (local player + remote room rivals) */
-  const myScore=NET.done&&NET.results[NET.me]?(1e9-NET.results[NET.me]):d;
-  const all=[{id:NET.me,score:myScore}];
+  /* Rank all race participants (local player + all opponents in BOTH friends rooms & common matches) */
+  const myScore=(NET.racing&&NET.done&&NET.results[NET.me])?(1e9-NET.results[NET.me]):d;
+  const all=[{idx:-1,score:myScore}];
   for(let i=0;i<rivals.length;i++){
     const r=rivals[i];
-    if(!r||!r.id)continue;
-    all.push({id:r.id,score:r.T?(1e9-r.T):r.d});
+    if(!r)continue;
+    all.push({idx:i,score:r.T?(1e9-r.T):r.d});
   }
   all.sort((a,b)=>b.score-a.score);
-  const rankOf={};
-  for(let i=0;i<all.length;i++)rankOf[all[i].id]=i+1;
+  const rankByIdx={};
+  for(let i=0;i<all.length;i++)if(all[i].idx>=0)rankByIdx[all[i].idx]=i+1;
   for(let i=0;i<_netTags.length;i++){
     const t=_netTags[i],r=rivals[i];
-    if(r&&r.id&&!r.T){
+    if(r&&!r.T){
       t.sp.visible=true;
-      _drawNetTag(t,rankOf[r.id]||(i+1),r.n);
+      _drawNetTag(t,rankByIdx[i]||(i+1),r.n||'Rival');
     }else{
       t.sp.visible=false;
     }
@@ -525,8 +553,11 @@ $('stage').addEventListener('click',e=>{
     const pid=k.slice(5),c=NET.conns.find(x=>x.peer===pid);
     if(c){try{c.send({t:'no',why:'Removed from room by host.'})}catch(e){}setTimeout(()=>{try{c.close()}catch(e){}dropped(c)},120)}
   }
-  if(k==='map'&&NET.host){let i=NET.map;do i=(i+1)%MAPS.length;while(!open_(i));NET.map=map=i;lobby();roster();panel()}
-  if(k==='go'&&NET.host&&Object.keys(NET.players).length>1){const grid=buildGrid();send({t:'go',map:NET.map,grid});setTimeout(()=>race(NET.map,grid),80)}
+  if(k==='togglemap'&&NET.host){NET.pickingMap=!NET.pickingMap;panel()}
+  if(k.startsWith('setmap:')&&NET.host){const i=+k.slice(7);if(open_(i)){NET.mode='race';NET.map=map=i;NET.pickingMap=false;lobby();roster();panel()}}
+  if(k.startsWith('setarena:')&&NET.host){const mk=k.slice(9);NET.mode='arena';NET.arenaMode=mk;if(typeof AR!=='undefined')AR.mode=mk;NET.pickingMap=false;roster();panel()}
+  if(k==='map'&&NET.host){let i=NET.map;do i=(i+1)%MAPS.length;while(!open_(i));NET.mode='race';NET.map=map=i;lobby();roster();panel()}
+  if(k==='go'&&NET.host&&Object.keys(NET.players).length>1){if(NET.mode==='arena'&&typeof arenaStart==='function'){NET.racing=true;NET.done=true;send({t:'arena',mode:NET.arenaMode||'dm'});arenaStart(true,NET.arenaMode||'dm')}else{const grid=buildGrid();send({t:'go',map:NET.map,grid});setTimeout(()=>race(NET.map,grid),80)}}
   if(k==='room'){lobby();if(NET.host)roster();panel()}
 });
 

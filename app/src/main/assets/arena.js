@@ -663,6 +663,6 @@ if(typeof NET!=='undefined'){
   };
   const hostA=onHost;onHost=function(c,m){if(m&&['a','shot','mine','hit','ko','az'].includes(m.t)&&NET.conns.includes(c)){send(m,c);return take(m)}hostA(c,m)};
   const guestA=onGuest;onGuest=function(m){if(m&&['arena','a','shot','mine','hit','ko','az'].includes(m.t))return take(m);guestA(m)};
-  const panelA=panel;panel=function(){panelA();if(inRoom()&&NET.host&&Object.keys(NET.players).length>1)$('panel').querySelector('[data-n=go]')?.insertAdjacentHTML('afterend','<button data-z="room">Start arena</button>')}
+  /* Arena mode is now selected directly inside the room's Map & Mode picker (no duplicate button injected). */
 }
 lobby();
