@@ -26,7 +26,13 @@ const peerServer = ExpressPeerServer(server, {
   proxied: true
 });
 
-app.use("/peerjs", peerServer);
+app.use("/peerjs", (req, res, next) => {
+  res.setHeader("Access-Control-Allow-Origin", "*");
+  res.setHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
+  res.setHeader("Access-Control-Allow-Headers", "Content-Type");
+  if (req.method === "OPTIONS") return res.status(204).end();
+  next();
+}, peerServer);
 
 app.use((req, res) => {
   if (req.method !== "GET" && req.method !== "HEAD") {
