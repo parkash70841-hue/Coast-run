@@ -27,7 +27,7 @@ const sfx=(...a)=>{if(typeof tone==='function')tone(...a)},boom=(f,t,l,g)=>{if(t
 const say=(t,ms=900)=>{$('note').textContent=t;clearTimeout(say.t);say.t=setTimeout(()=>$('note').textContent='',ms)};
 function useSkill(){if(!run||paused||cd>0||charge<100)return;charge=0;const k=SKILLS[S.car][0];say(k.toUpperCase()+'!',1200);sfx(220,.6,.25,'sawtooth',0,'fx',1400);
   if(k=='Repair'){dmg=0;burst(-1,'#7dff8a',40)}
-  if(k=='Overdrive'){active=4;nitro=100}
+  if(k=='Overdrive'){active=3.5;nitro=Math.min(100,nitro+35)}
   if(k=='Shockwave'){cars.forEach((o,i)=>{if(o.z<120){cars[i]=spawn(260+i*60)}});rivals.forEach(r=>{if(!r.id&&!r.T&&Math.abs(r.d-d)<90)r.v*=.4});burst(-3,'#63e6ff',90);boom(3000,90,.8,.5)}
   if(k=='Ram')active=6;if(k=='Phase')active=5;
   if(k=='Blink'){burst(-1,'#c58aff',60);d=Math.min(len-1,d+80);burst(-1,'#c58aff',60)}}
@@ -36,7 +36,7 @@ function hurt(n){if(safe>0)return;dmg=Math.min(100,dmg+n*(1.3-RIDES[S.car][7]*.0
   d=Math.max(0,d-1);v=40;x=Math.max(-.8,Math.min(.8,x));dmg=0;safe=2;cars.forEach((o,i)=>{if(Math.abs(o.z)<30)cars[i]=spawn(200+i*50)});say('DESTROYED! Respawned',1300)}
 const updF=update;update=function(dt){if(cd>0)return updF(dt);
   safe-=dt;wallT-=dt;if(active>0)active-=dt;const k=SKILLS[S.car][0],on=active>0,C=CARS[0],top=C[2],n=boost&&nitro>0,go=gas||keys.ArrowUp||keys.w,brk=braking||keys.ArrowDown;
-  if(on&&k=='Overdrive'){C[2]=top+60;nitro=100}else if(!go&&!n&&!brk)C[2]=Math.max(0,v-42/(C[4]||.3));
+  if(on&&k=='Overdrive'){C[2]=top+45}else if(!go&&!n&&!brk)C[2]=Math.max(0,v-42/(C[4]||.3));
   const pass=safe>0||(on&&(k=='Phase'||k=='Ram'));
   if(!update._lanes){update._lanes=[];update._snap=[]}
   const lanes=update._lanes,now=update._snap;lanes.length=cars.length;now.length=cars.length;
@@ -95,6 +95,6 @@ function picture(car,paint){const key_=car+'|'+paint;if(pics[key_])return pics[k
 const card=(on,title,img,info,action)=>`<div class="card${on?' on':''}"><b>${title}</b><img alt="${title}" src="${img}"><div>${action}</div>${info}</div>`;
 PANELS.shop=()=>show('GARAGE',`<p>${money(S.coins)} and ${money(S.gems,'gems')}</p><div class="cards">`+Object.entries(RIDES).map(([k,a])=>card(S.car==k,k,picture(k,'Factory'),`<small>${SKILLS[k][0]}: ${SKILLS[k][1]}</small>${bars(a)}`,
   S.car==k?'Selected':S.cars.includes(k)?xb('Select','ride:'+k):xb('Buy · '+a[0]+' '+a[1],'ride:'+k))).join('')+'</div>'+
-  Object.entries(UPS).map(([k,t])=>row(`${t}, level ${S.up[k]}/5`,S.up[k]<5?btn('up:'+k,1200*(S.up[k]+1)+' coins'):'Max')).join('')+row('Nitro boosters: '+S.boost,btn('buyb','Buy, 300 coins'))+row('Use a booster next race',xb(S.useBoost?'On':'Off','useb'))+row('300 coins',xb('Trade 5 gems','trade')));
+  Object.entries(UPS).map(([k,t])=>row(`${t}, level ${S.up[k]}/5`,S.up[k]<5?btn('up:'+k,(k==='tank'?1800:1200)*(S.up[k]+1)+' coins'):'Max')).join('')+row('Nitro boosters: '+S.boost,btn('buyb','Buy, 350 coins'))+row('Use a booster next race',xb(S.useBoost?'On':'Off','useb'))+row('300 coins',xb('Trade 5 gems','trade')));
 PANELS.inv=()=>show('SKINS',`<p>${money(S.coins)} and ${money(S.gems,'gems')}</p><div class="cards">`+Object.entries(PAINTS).map(([k,p])=>card(S.paint==k,k,picture(S.car,k),'',S.paint==k?'Equipped':S.paints.includes(k)?xb('Equip','skin:'+k):xb('Buy · '+p[0]+' '+(p[2]||'coins'),'skin:'+k))).join('')+'</div>');
 lobby();

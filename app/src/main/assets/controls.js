@@ -495,6 +495,7 @@
     } else if (a === 'custbtn') {
       openHudEditor();
     } else if (a === 'setdone') {
+      e.preventDefault(); e.stopPropagation();
       closeSettings();
     }
   });
@@ -559,7 +560,14 @@
     }
   }
 
+  let _setClosedAt = 0;
+  document.addEventListener('click', e => {
+    if (Date.now() - _setClosedAt < 320 && e.target.closest && e.target.closest('#lobby, #car3')) {
+      e.preventDefault(); e.stopPropagation();
+    }
+  }, true);
   function closeSettings() {
+    _setClosedAt = Date.now();
     if (!setBox) return;
     setBox.style.display = 'none';
     setBox.classList.remove('in-match');

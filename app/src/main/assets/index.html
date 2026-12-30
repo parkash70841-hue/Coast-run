@@ -280,14 +280,14 @@ let CK=1.4,CAMH=3.6,CAMZ=8.2;
 const curve=()=>Math.sin(d/260)*Math.sin(d/610+1)*CK;
 function update(dt){
   const steer=(keys.ArrowRight?1:0)-(keys.ArrowLeft?1:0)+(tiltOn?tilt:0);
-  const top=CARS[pick][2],n=boost&&nitro>0;if(n)nitro=Math.max(0,nitro-30*dt);
+  const top=CARS[pick][2],n=boost&&nitro>0;if(n)nitro=Math.max(0,nitro-40*dt);
   const brake=braking||keys.ArrowDown,off=Math.abs(x)>1.05;
   v+=(brake?-220:off?(v>90?-160:40):n?(top+90-v)*.9:(top-v)*.35)*dt;v=Math.max(0,v);
   const s=Math.min(1,v/120);
   x+=(Math.max(-1,Math.min(1,steer))*CARS[pick][3]*s-curve()*(v/260)**2*1.1)*dt;x=Math.max(-1.6,Math.min(1.6,x));
   d+=v/3.6*dt;t-=dt;flash-=dt;
   coins.forEach(o=>{const was=o.z;o.z-=v/3.6*dt;
-    if(was>1&&o.z<=1&&Math.abs(o.lane-x)<.32){score++;burst(0,'#ffd23f',24);nitro=Math.min(100,nitro+15);o.z=0}
+    if(was>1&&o.z<=1&&Math.abs(o.lane-x)<.32){score++;burst(0,'#ffd23f',24);nitro=Math.min(100,nitro+10);o.z=0}
     if(o.z<-10){o.z=240+Math.random()*120;o.lane=[-.62,0,.62][Math.random()*3|0]}});
   if(d>=next){next+=1500;t+=20;flash=1.5}
   cars.forEach((o,i)=>{const was=o.z;o.z-=(v-o.v)/3.6*dt;
@@ -379,12 +379,12 @@ update=function(dt){
   if(cd>0){cd-=dt;return}
   time+=dt;bump-=dt;
   const steer=(keys.ArrowRight?1:0)-(keys.ArrowLeft?1:0)+(tiltOn?tilt:0),C=CARS[0];
-  const top=C[2],n=boost&&nitro>0;if(n)nitro=Math.max(0,nitro-dt*((C[5]||30)-S.up.tank*3));
+  const top=C[2],n=boost&&nitro>0;if(n)nitro=Math.max(0,nitro-dt*((C[5]||40)-S.up.tank*1.5));
   const brake=braking||keys.ArrowDown,off=Math.abs(x)>1.05;
   v=Math.max(0,v+(brake?-220:off?(v>90?-170:40):n?(top+70-v)*.9:(top-v)*(C[4]||.3))*dt);
   x=Math.max(-1.6,Math.min(1.6,x+(Math.max(-1,Math.min(1,steer))*C[3]*Math.min(1,v/120)-curve()*(v/260)**2*1.1)*dt));
   d+=v/3.6*dt;
-  coins.forEach(o=>{const was=o.z;o.z-=v/3.6*dt;if(was>1&&o.z<=1&&Math.abs(o.lane-x)<.32){score++;nitro=Math.min(100,nitro+15);burst(0,'#ffd23f',24);o.z=0}
+  coins.forEach(o=>{const was=o.z;o.z-=v/3.6*dt;if(was>1&&o.z<=1&&Math.abs(o.lane-x)<.32){score++;nitro=Math.min(100,nitro+10);burst(0,'#ffd23f',24);o.z=0}
     if(o.z<-10){o.z=240+Math.random()*120;o.lane=[-.62,0,.62][Math.random()*3|0]}});
   cars.forEach((o,i)=>{const was=o.z;o.z-=(v-o.v)/3.6*dt;
     if(was>4.2&&o.z<=4.2&&Math.abs(o.lane-x)<.36){v*=(C[6]||.3);o.z=12;o.v=150;hits++;burst(-1.5,'#ff9a2e',70)}
@@ -412,7 +412,7 @@ const row=(a,b)=>`<div class="it"><span>${a}</span>${b}</div>`;
 const PANELS={
  shop:()=>show('Shop: '+S.coins+' coins',Object.entries(SHOPCARS).map(([k,c_])=>row(`${k}, ${c_[2]} km/h`,S.cars.includes(k)?'Owned':btn('car:'+k,c_[0]+' coins'))).join('')+
   Object.entries(PAINTS).slice(1).map(([k,p])=>row(k+' paint',S.paints.includes(k)?'Owned':btn('paint:'+k,p[0]+' coins'))).join('')+
-  Object.entries(UPS).map(([k,t])=>row(`${t}, level ${S.up[k]}/5`,S.up[k]<5?btn('up:'+k,1200*(S.up[k]+1)+' coins'):'Max')).join('')+row('Nitro booster (start full)',btn('buyb','80 coins'))),
+  Object.entries(UPS).map(([k,t])=>row(`${t}, level ${S.up[k]}/5`,S.up[k]<5?btn('up:'+k,(k==='tank'?1800:1200)*(S.up[k]+1)+' coins'):'Max')).join('')+row('Nitro booster (start full)',btn('buyb','350 coins'))),
  inv:()=>show('Inventory',S.cars.map(k=>row('Car: '+k,btn('ecar:'+k,'Equip',S.car!=k)||''  )).join('')+S.paints.map(k=>row('Paint: '+k,btn('epaint:'+k,'Equip',S.paint!=k))).join('')+row('Nitro boosters: '+S.boost,btn('useb',S.useBoost?'Using next race':'Not in use'))),
  quest:()=>show('Quests',QUESTS.map(([k,t,g,r])=>{const n=S.tier[k]||1,goal=g*n,have=Math.min(goal,Math.floor(S.stat[k]||0));return row(`${t}: ${have}/${goal}`,have>=goal?btn('claim:'+k,'Claim '+r*n):r*n+' coins')}).join('')),
  prof:()=>show('Profile',`<p><input id="nm" maxlength="14" value="${esc(S.name)}"></p>${row('Level',level())}${row('XP',S.xp)}${row('Races',S.stat.races||0)}${row('Wins',S.stat.wins||0)}`+MAPS.map(m=>row('Best, '+m.n,S.best[m.id]?S.best[m.id].toFixed(2)+' s':'None yet')).join(''))};
@@ -432,7 +432,7 @@ $('stage').addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(
   else if(PANELS[a])PANELS[a]();
   else{let tab='shop';
     if(a=='car')buy(SHOPCARS[k][0],()=>S.cars.push(k));if(a=='paint')buy(PAINTS[k][0],()=>S.paints.push(k));
-    if(a=='up')buy(1200*(S.up[k]+1),()=>S.up[k]++);if(a=='buyb')buy(300,()=>S.boost++);
+    if(a=='up')buy((k==='tank'?1800:1200)*(S.up[k]+1),()=>S.up[k]++);if(a=='buyb')buy(350,()=>S.boost++);
     if(a=='ecar'){S.car=k;tab='inv'}if(a=='epaint'){S.paint=k;tab='inv'}if(a=='useb'){S.useBoost=!S.useBoost;tab='inv'}
     if(a=='claim'){const q=QUESTS.find(q=>q[0]==k),n=S.tier[k]||1;if((S.stat[k]||0)>=q[2]*n){S.coins+=q[3]*n;S.xp+=50;S.tier[k]=n+1}tab='quest'}
     save();lobby();PANELS[tab]()}});
@@ -567,7 +567,7 @@ lobby=function(){lobbyOld();map=Math.min(map,MAPS.length-1);
   $('car3').innerHTML=`<b style="font-size:17px">${S.car}</b>`+bars(RIDES[S.car])};
 $('nav').innerHTML=[['shop','Garage'],['inv','Skins'],['quest','Quests'],['friends','Friends'],['set','Settings']].map(a=>`<button data-a="${a[0]}">${a[1]}</button>`).join('');
 PANELS.shop=()=>show('GARAGE',`<p>${money(S.coins)} and ${money(S.gems,'gems')}</p>`+Object.entries(RIDES).map(([k,a])=>`<div class="it"><div style="flex:1;max-width:260px"><b>${k}</b>${bars(a)}</div>${S.car==k?'Selected':S.cars.includes(k)?xb('Select','ride:'+k):xb(a[0]+' '+a[1],'ride:'+k)}</div>`).join('')+
-  Object.entries(UPS).map(([k,t])=>row(`${t}, level ${S.up[k]}/5`,S.up[k]<5?btn('up:'+k,1200*(S.up[k]+1)+' coins'):'Max')).join('')+row('Nitro boosters: '+S.boost,btn('buyb','Buy, 80 coins'))+row('Use a booster next race',xb(S.useBoost?'On':'Off','useb'))+row('300 coins',xb('Trade 5 gems','trade')));
+  Object.entries(UPS).map(([k,t])=>row(`${t}, level ${S.up[k]}/5`,S.up[k]<5?btn('up:'+k,(k==='tank'?1800:1200)*(S.up[k]+1)+' coins'):'Max')).join('')+row('Nitro boosters: '+S.boost,btn('buyb','Buy, 350 coins'))+row('Use a booster next race',xb(S.useBoost?'On':'Off','useb'))+row('300 coins',xb('Trade 5 gems','trade')));
 PANELS.inv=()=>show('SKINS',Object.entries(PAINTS).map(([k,p])=>row(`<i class="sw" style="background:${p[3]=='stripes'?`linear-gradient(${p[1]} 35%,#fff 35% 65%,${p[1]} 65%)`:p[1]||RIDES[S.car][2]}"></i>${k}`,S.paint==k?'Equipped':S.paints.includes(k)?xb('Equip','skin:'+k):xb(p[0]+' '+(p[2]||'coins'),'skin:'+k))).join(''));
 PANELS.prof=()=>{show('PROFILE',`<div style="display:flex;gap:14px;align-items:center">${av(72)}<div style="flex:1"><input id="nm" maxlength="14" value="${esc(S.name)}"><div>${rank()}, level ${level()}</div><div class="st" style="grid-template-columns:90px 1fr"><span>${S.xp%500}/500 XP</span><i style="--v:${S.xp%500/5}%"></i></div></div></div>
 <div class="tiles">${[['Races',S.stat.races],['Wins',S.stat.wins],['Podiums',S.podium],['Km',Math.round(S.stat.km||0)],['Coins',S.coins],['Gems',S.gems],['Cars',S.cars.length],['Skins',S.paints.length]].map(a=>`<div><b>${a[1]||0}</b>${a[0]}</div>`).join('')}</div>`+
@@ -723,18 +723,18 @@ const iv=setInterval(()=>{pr=Math.min(100,pr+5);if($('fill'))$('fill').style.wid
 <script src="audio.js"></script>
 <script src="ui.js"></script>
 <script src="net.js?v=12"></script>
-<script src="features.js"></script>
+<script src="features.js?v=18"></script>
 <script src="cannon.min.js"></script>
 <script src="gfx.js"></script>
 <script src="maps.js"></script>
 <script src="lobby.js?v=12"></script>
-<script src="arena.js?v=12"></script>
+<script src="arena.js?v=18"></script>
 <script src="pro2.js"></script>
-<script src="pro3.js"></script>
+<script src="pro3.js?v=18"></script>
 <script src="eco.js"></script>
 <script src="hd.js"></script>
 <script src="ultra.js"></script>
-<script src="controls.js?v=15"></script>
+<script src="controls.js?v=18"></script>
 <script src="rank.js?v=16"></script>
-<script src="gamepad_audio_fx.js?v=17"></script>
+<script src="gamepad_audio_fx.js?v=18"></script>
 </body></html>

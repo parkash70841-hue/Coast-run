@@ -4,6 +4,7 @@
 
   /* ---------- 1. CSS: Controller Focus Ring ---------- */
   const css = `
+  body.cr-pad-mode button:focus, body.cr-pad-mode a:focus { outline: none !important; }
   .cr-pad-focus {
     outline: 2.5px solid #35d6ff !important;
     outline-offset: 2px;
@@ -104,6 +105,7 @@
   let _padPrev = {};
   let _focusIdx = -1;
   let _navCooldown = 0;
+  let _actCooldown = 0;
 
   addEventListener('gamepadconnected', e => {
     _padConnected = true;
@@ -143,6 +145,8 @@
     const items = getFocusableButtons();
     if (!items.length) return;
     _focusIdx = (_focusIdx + delta + items.length) % items.length;
+    document.body.classList.add('cr-pad-mode');
+    if (document.activeElement && document.activeElement.blur) try { document.activeElement.blur(); } catch (_) {}
     clearPadFocus();
     const target = items[_focusIdx];
     target.classList.add('cr-pad-focus');
@@ -182,8 +186,11 @@
       keys.ArrowDown = brk;
       braking = brk;
 
-      // Hold-type NITRO: R2 (7), A/Cross (0), X/Square (2), or L1/LB (4)
-      const nit = btn(7) || btn(0) || btn(2) || btn(4);
+      // Gas / Race ONLY: R2/RT (7) — never triggers nitro!
+      keys.ArrowUp = btn(7);
+
+      // Hold-type NITRO (separate dedicated buttons): X/Square (2), L1/LB (4), or R1/RB (5)
+      const nit = btn(2) || btn(4) || btn(5);
       if (window.CRControls && window.CRControls.setPadNitro) {
         window.CRControls.setPadNitro(nit);
       }
@@ -208,12 +215,13 @@
       const dRight = btn(15) || ax0 > 0.55;
 
       if (now >= _navCooldown) {
-        if (dDown || dRight) { movePadFocus(1); _navCooldown = now + 170; }
-        else if (dUp || dLeft) { movePadFocus(-1); _navCooldown = now + 170; }
+        if (dDown || dRight) { movePadFocus(1); _navCooldown = now + 260; }
+        else if (dUp || dLeft) { movePadFocus(-1); _navCooldown = now + 260; }
       }
 
-      // Confirm: A/Cross (0)
-      if (edge(0)) {
+      // Confirm: A/Cross (0) with anti-double-press debounce
+      if (edge(0) && now >= _actCooldown) {
+        _actCooldown = now + 280;
         const items = getFocusableButtons();
         if (items.length) {
           const el = items[Math.max(0, Math.min(_focusIdx, items.length - 1))];
@@ -224,8 +232,12 @@
       // Back / Close: B/Circle (1)
       if (edge(1)) {
         if ($('set')?.style.display === 'flex') {
+          _actCooldown = now + 320;
+          _focusIdx = -1; clearPadFocus();
           $('set').querySelector('[data-a="setdone"]')?.click();
         } else if ($('panel')?.style.display === 'block') {
+          _actCooldown = now + 320;
+          _focusIdx = -1; clearPadFocus();
           $('panel').querySelector('[data-a="close"], [data-a="resume"]')?.click();
         }
       }

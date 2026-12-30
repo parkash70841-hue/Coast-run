@@ -267,7 +267,7 @@ function drive(o,turn,thr,top,dt){
     const p=AR.pads[i];
     if(o.y<1&&Math.hypot(o.x-p.x,o.z-p.z)<p.r){
       o.s=Math.max(o.s,top*1.55);
-      if(o.who=='me'){nitro=Math.min(100,nitro+18);sfx(520,.2,.16,'sine',0,'fx',1400)}
+      if(o.who=='me'){nitro=Math.min(100,nitro+12);sfx(520,.2,.16,'sine',0,'fx',1400)}
     }
   }
   /* Launch ramps */
@@ -354,7 +354,7 @@ function arenaStep(dt){
     const top=(22+RIDES[o.ride][3])*(o.fast>0?1.45:1)*(o.over>0?1.2:1);
     if(o.who=='me'){
       drive(o,(keys.ArrowRight?1:0)-(keys.ArrowLeft?1:0)+(tiltOn?tilt:0),braking||keys.ArrowDown?-1:gas||keys.ArrowUp||boost?1:0,top*(boost&&nitro>0?1.42:1),dt);
-      nitro=boost&&nitro>0?Math.max(0,nitro-24*dt):Math.min(100,nitro+8*dt);
+      nitro=boost&&nitro>0?Math.max(0,nitro-34*dt):Math.min(100,nitro+4*dt);
       const fireRate=(o.over>0||o.fast>0)?.075:.115;
       if((AR.fire||keys.f)&&o.gun<=0&&o.ammo>0){o.gun=fireRate;o.ammo--;shoot(o,false,true);send_({t:'shot',id:o.id,r:0})}
     }else{
@@ -616,7 +616,7 @@ const skillA=useSkill;useSkill=function(){
   charge=0;say(SKILLS[S.car][0].toUpperCase()+'!',1200);sfx(220,.6,.25,'sawtooth',0,'fx',1400);
   const k=S.car;
   if(k=='Sunburst'){o.hp=Math.min(100,o.hp+60);o.shield=Math.min(55,o.shield+25)}
-  else if(k=='Comet'){o.fast=6;nitro=100}
+  else if(k=='Comet'){o.fast=5;nitro=Math.min(100,nitro+45)}
   else if(k=='Titan'){o.ram=7;o.shield=Math.min(55,o.shield+40)}
   else if(k=='Phantom'){o.phase=5}
   else if(k=='Nova'){

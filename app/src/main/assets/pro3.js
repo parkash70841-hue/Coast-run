@@ -7,7 +7,7 @@ const f1Body=body;body=function(G,k){const e=EXTRA[k];if(!e){if(G.ride!==k){G.ri
   if(k=='Rhino'){[-1,1].forEach(s=>mesh(Box(.16,.9,3.6),carbonM,s*1.02,1.05,0,G));mesh(Box(2.3,.7,.18),railM,0,.8,-2.55,G)}};
 /* ---------- skills: arena has its own set; race perks run on a timer ---------- */
 const ARENA_SKILL={Sunburst:'Field Medic',Comet:'Slipstream',Viper:'Nova Blast',Titan:'Fortress',Phantom:'Cloak',Nova:'Warp',Raptor:'Rocket Volley',Bulldog:'Ground Slam',Mammoth:'Minefield',Wraith:'Life Drain',Pulsar:'EMP',Rhino:'Bulwark'};
-const PERK={Sunburst:['Self repair',12],Comet:['Nitro refill',14],Viper:['Speed surge',15],Titan:['Guard',18],Phantom:['Guard',20],Nova:['Nitro refill',12],Raptor:['Speed surge',13],Bulldog:['Speed surge',16],Mammoth:['Self repair',14],Wraith:['Guard',16],Pulsar:['Nitro refill',11],Rhino:['Self repair',10]};
+const PERK={Sunburst:['Self repair',12],Comet:['Nitro refill',22],Viper:['Speed surge',15],Titan:['Guard',18],Phantom:['Guard',20],Nova:['Nitro refill',20],Raptor:['Speed surge',13],Bulldog:['Speed surge',16],Mammoth:['Self repair',14],Wraith:['Guard',16],Pulsar:['Nitro refill',20],Rhino:['Self repair',10]};
 let perkT=0,surge=0,armed=false,tapAt=0,carry=0;
 /* ---------- double tap nitro: two taps, then it runs by itself ---------- */
 function tapNitro(){const n=performance.now();if(armed){if(n-tapAt<500){armed=false}}else if(n-tapAt<500&&nitro>5){armed=true;sfx(300,.5,.2,'sawtooth',0,'fx',1500)}else if(run)say('Tap again for nitro',600);tapAt=n}
@@ -16,7 +16,7 @@ addEventListener('keydown',e=>{if(!e.repeat&&(e.key=='Shift'||e.code=='KeyN'))ta
 let padA=false;setInterval(()=>{const g=[...(navigator.getGamepads?navigator.getGamepads():[])].find(g=>g&&g.connected),a=!!g&&g.buttons[0].pressed;if(a&&!padA&&run&&!paused)tapNitro();padA=a},40);
 const updQ=update;update=function(dt){if(nitro<=1)armed=false;boost=armed;if(cd>0||AR.on)return updQ(dt);
   const p=PERK[S.car];perkT+=dt;surge-=dt;
-  if(perkT>=p[1]){perkT=0;say(p[0].toUpperCase(),800);sfx(700,.3,.15,'triangle',0,'fx',1400);if(p[0]=='Self repair')dmg=Math.max(0,dmg-30);if(p[0]=='Nitro refill')nitro=Math.min(100,nitro+40);if(p[0]=='Speed surge')surge=4;if(p[0]=='Guard')safe=Math.max(safe,3)}
+  if(perkT>=p[1]){perkT=0;say(p[0].toUpperCase(),800);sfx(700,.3,.15,'triangle',0,'fx',1400);if(p[0]=='Self repair')dmg=Math.max(0,dmg-30);if(p[0]=='Nitro refill')nitro=Math.min(100,nitro+18);if(p[0]=='Speed surge')surge=4;if(p[0]=='Guard')safe=Math.max(safe,3)}
   const C=CARS[0],top=C[2];if(surge>0)C[2]=top+35;updQ(dt);C[2]=top;
   rivals.forEach((r,i)=>{if(r.id||r.T)return;r.pt=(r.pt??8+i*3)-dt;if(r.pt>0)return;r.pt=14+Math.random()*8;const k=i%3;if(k==0)r.v+=14;if(k==1)r.hp=0;if(k==2){r.cool=4}if(Math.abs(r.d-d)<60)for(let j=0;j<20;j++)glow.emit(r.lane*6+rnd(2),.8,d-r.d+rnd(2),rnd(3),2+Math.random()*3,rnd(3),.6,.45,['#ff7a1a','#7dff8a','#63e6ff'][k],3)})};
 /* ---------- arena mystery boxes ---------- */
