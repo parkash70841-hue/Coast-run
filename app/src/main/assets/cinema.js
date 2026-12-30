@@ -68,8 +68,8 @@ function addFilmDetails(carGroup,isF1){
       const hb=new THREE.Mesh(_detShared.headBar,_detShared.ledW);hb.position.set(s*.68,.62,-2.36);grp.add(hb);
       const st=new THREE.Mesh(_detShared.wingStrut,_detShared.carbon);st.position.set(s*.62,1.18,2.08);grp.add(st);
       /* Subtle brake calipers */
-      const cf=new THREE.Mesh(_calMat,_calMat);cf.position.set(s*.88,.38,-1.35);grp.add(cf);
-      const cr=new THREE.Mesh(_calMat,_calMat);cr.position.set(s*.88,.38,1.35);grp.add(cr);
+      const cf=new THREE.Mesh(_detShared.caliper,_calMat);cf.position.set(s*.88,.38,-1.35);grp.add(cf);
+      const cr=new THREE.Mesh(_detShared.caliper,_calMat);cr.position.set(s*.88,.38,1.35);grp.add(cr);
     });
     /* Rear diffuser + aero fins */
     const df=new THREE.Mesh(_detShared.diffuser,_detShared.carbon);df.position.set(0,.22,2.24);grp.add(df);
