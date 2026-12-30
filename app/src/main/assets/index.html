@@ -614,7 +614,7 @@ window.CRBackup=(function(){
         up:{engine:S.up.engine||0,grip:S.up.grip||0,tank:S.up.tank||0},
         boost:S.boost||0,useBoost:!!S.useBoost,
         stat:S.stat||{},tier:S.tier||{},best:S.best||{},podium:S.podium||0,
-        friends:Array.isArray(S.friends)?S.friends.slice():[],
+        tag:typeof S.tag==='string'?S.tag:'',friends:Array.isArray(S.friends)?S.friends.slice():[],
         accent:S.accent||'#35d6ff',
         audio:S.audio||{},gfx:S.gfx||{},daily:S.daily||{last:0,streak:0},ach:Array.isArray(S.ach)?S.ach:[],song:Number.isFinite(+S.song)?(+S.song|0):0,radio:S.radio!==false
       }
@@ -650,7 +650,8 @@ window.CRBackup=(function(){
       S.stat=cleanObj(d.stat,1e9);
       S.tier=cleanObj(d.tier,1e5);
       S.best=cleanObj(d.best,1e5);
-      S.friends=Array.isArray(d.friends)?d.friends.slice(0,100).filter(v=>v&&typeof v.n==='string'&&typeof v.c==='string'&&/^[A-Z]-\d{4,6}$/.test(v.c)).map(v=>({n:v.n.slice(0,14),c:v.c})):[];
+      if(typeof d.tag==='string'&&/^CR-[A-Z2-9]{6}$/.test(d.tag))S.tag=d.tag;
+      S.friends=Array.isArray(d.friends)?d.friends.slice(0,100).filter(v=>v&&typeof v.n==='string'&&((typeof v.tag==='string'&&/^CR-[A-Z2-9]{6}$/.test(v.tag))||(typeof v.c==='string'&&/^[A-Z]-\d{4,6}$/.test(v.c)))).map(v=>({n:v.n.slice(0,14),tag:typeof v.tag==='string'?v.tag:'',car:typeof v.car==='string'&&v.car in RIDES?v.car:'Sunburst',c:typeof v.c==='string'&&/^[A-Z]-\d{4,6}$/.test(v.c)?v.c:'',w:cleanNum(v.w,0,1e5,0)|0,l:cleanNum(v.l,0,1e5,0)|0,seen:cleanNum(v.seen,0,1e14,0)})):[];
       if(d.audio&&typeof d.audio==='object'){
         S.audio={engine:cleanNum(d.audio.engine,0,1,.6),fx:cleanNum(d.audio.fx,0,1,.7),music:cleanNum(d.audio.music,0,1,.35),mute:!!d.audio.mute,hq:d.audio.hq!==false};
       }
