@@ -390,8 +390,8 @@ update=function(dt){
     if(was>4.2&&o.z<=4.2&&Math.abs(o.lane-x)<.36){v*=(C[6]||.3);o.z=12;o.v=150;hits++;burst(-1.5,'#ff9a2e',70)}
     if(o.z<-15||o.z>450)cars[i]=spawn(o.z<-15?(200+Math.random()*140)/DIFF[diff][3]:200)});
   rivals.forEach(r=>{if(r.T){r.d=len*time/r.T;return}
-    const band=Math.max(-12,Math.min(18,(d-r.d)*.12));r.v+=(r.top+band-r.v)*.45*dt;r.d+=r.v/3.6*dt;
-    if(Math.random()<dt*.25)r.to=[-.62,0,.62][Math.random()*3|0];r.lane+=(r.to-r.lane)*dt*1.5;
+    if(!r.id){const band=Math.max(-12,Math.min(18,(d-r.d)*.12));r.v+=(r.top+band-r.v)*.45*dt;r.d+=r.v/3.6*dt;
+    if(Math.random()<dt*.25)r.to=[-.62,0,.62][Math.random()*3|0];r.lane+=(r.to-r.lane)*dt*1.5}
     if(bump<=0&&Math.abs(r.d-d)<3.8&&Math.abs(r.lane-x)<.34){bump=1;hits++;v*=.82;x+=x>r.lane?.2:-.2;burst(-1,'#ff9a2e',25)}});
   if(d>=len)finish()};
 const place_=()=>1+rivals.filter(r=>r.T?r.T<(d>=len?time:time+(len-d)/Math.max(v/3.6,30)):r.d>d).length;

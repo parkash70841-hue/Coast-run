@@ -60,8 +60,8 @@ const renderU=R.render.bind(R);R.render=(s,cam_)=>{if(intro>0&&((s===scene&&(cam
     const k=1-intro/introLen,e=k*k*(3-2*k),o=AR.on?me_():null,X=o?o.x:x*6,Z=o?o.z:0,h=o?o.h:0,a=h+(1-e)*3.6,r=5+e*(o?7:3.2),Y=(1.1+e*(o?5.5:2.5))*(cam_===mcam?-1:1);
     cam_.position.set(X+Math.sin(a)*r,Y,Z+Math.cos(a)*r);cam_.lookAt(X,cam_===mcam?-.8:.8,Z-e*(o?0:6))}
   renderU(s,cam_)};
-const startU2=start;start=function(){startU2();if(run&&!AR.on){const m=MAPS[map];cine(m.n,`${(m.len/1000)} KM RACE`,[S.name,...rivals.map(r=>r.n)].slice(0,6))}};
-const astartU=arenaStart;arenaStart=function(...a){astartU(...a);if(AR.on)cine('ARENA',ARENA_MODES[AR.mode].name.toUpperCase(),AR.f.map(f=>f.name).slice(0,6))};
+const startU2=start;start=function(){startU2();if(run&&!AR.on&&!(typeof NET!=='undefined'&&NET.racing)){const m=MAPS[map];cine(m.n,`${(m.len/1000)} KM RACE`,[S.name,...rivals.map(r=>r.n)].slice(0,6))}};
+const astartU=arenaStart;arenaStart=function(...a){astartU(...a);if(AR.on&&!AR.online)cine('ARENA',ARENA_MODES[AR.mode].name.toUpperCase(),AR.f.map(f=>f.name).slice(0,6))};
 const lobbyU2=lobby;lobby=function(){endCine();lobbyU2()};
 
 /* ---------- daily login reward (strict once-per-day persistence) and achievements ---------- */
