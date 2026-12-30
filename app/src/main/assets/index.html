@@ -430,7 +430,7 @@ $('stage').addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(
   else if(a=='mode'){friend=k=='1';lobby()}else if(a=='map'){if(open_(+k)){map=+k;lobby()}}else if(a=='diff'){diff=(diff+1)%3;lobby()}
   else if(a=='cam'){CAMH=CAMH>3?2.4:3.6;CAMZ=CAMZ>7?6.2:8.2;b.textContent='Camera: '+(CAMH>3?'chase':'close')}
   else if(PANELS[a])PANELS[a]();
-  else{let tab='shop';
+  else if(['car','paint','up','buyb','ecar','epaint','useb','claim'].includes(a)){let tab='shop';
     if(a=='car')buy(SHOPCARS[k][0],()=>S.cars.push(k));if(a=='paint')buy(PAINTS[k][0],()=>S.paints.push(k));
     if(a=='up')buy((k==='tank'?1800:1200)*(S.up[k]+1),()=>S.up[k]++);if(a=='buyb')buy(350,()=>S.boost++);
     if(a=='ecar'){S.car=k;tab='inv'}if(a=='epaint'){S.paint=k;tab='inv'}if(a=='useb'){S.useBoost=!S.useBoost;tab='inv'}
