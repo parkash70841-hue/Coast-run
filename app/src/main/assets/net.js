@@ -65,28 +65,62 @@ function recordH2H(otherId,otherTime,myTime){
 
 /* ---------- Styled CSS for Upgraded Room & Friends Panels ---------- */
 document.head.insertAdjacentHTML('beforeend',`<style>
-.cr-net-top{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;border-radius:10px;background:linear-gradient(120deg,#12243d,#1c1638);border:1px solid #35d6ff55;margin-bottom:10px}
-.cr-code-box{display:flex;flex-direction:column;gap:2px}.cr-code-box small{font-size:10px;letter-spacing:1.8px;color:#7de6ff;text-transform:uppercase}
-.cr-code-val{font-size:26px;font-weight:800;letter-spacing:6px;color:#fff;user-select:text;text-shadow:0 0 12px #35d6ff88}
-.cr-pill{display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:999px;font-size:10px;letter-spacing:.8px;font-weight:700;background:#0e1b2c;border:1px solid #35d6ff55;color:#7de6ff}
-.cr-pill.ok{border-color:#4ef29b77;color:#7dffb3}.cr-pill.warn{border-color:#ffbe5577;color:#ffd480}
-.cr-pcard{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px;margin:5px 0;border-radius:8px;background:#10192acc;border:1px solid #ffffff1c}
-.cr-pcard.me{border-color:#35d6ff88;background:linear-gradient(90deg,#12263fcc,#10192acc)}
-.cr-pmeta{display:flex;align-items:center;gap:8px;min-width:0}
-.cr-slot{min-width:30px;height:26px;border-radius:6px;display:grid;place-items:center;font-weight:800;font-size:11px;background:#35d6ff22;border:1px solid #35d6ff66;color:#7de6ff}
-.cr-pinfo{display:flex;flex-direction:column;min-width:0}.cr-pinfo b{font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.cr-pinfo small{font-size:10px;color:#9bb5d4}
+@keyframes crPulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.55;transform:scale(.92)}}
+@keyframes crShimmer{0%{background-position:0% 50%}50%{background-position:100% 50%}100%{background-position:0% 50%}}
+.cr-hub{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:8px 0 10px}
+@media(max-width:560px){.cr-hub{grid-template-columns:1fr}}
+.cr-card{position:relative;overflow:hidden;padding:14px;border-radius:14px;background:linear-gradient(145deg,#101b30ee,#090f1dee);border:1px solid #35d6ff44;box-shadow:0 10px 28px #00000066,inset 0 1px 0 #ffffff18;display:flex;flex-direction:column;justify-content:space-between;gap:10px}
+.cr-card.join{border-color:#a855f755;background:linear-gradient(145deg,#191233ee,#0a0f1dee)}
+.cr-card::before{content:'';position:absolute;inset:0;background:radial-gradient(circle at 100% 0%,#35d6ff22,transparent 55%);pointer-events:none}
+.cr-card.join::before{background:radial-gradient(circle at 100% 0%,#a855f728,transparent 55%)}
+.cr-card h3{margin:0;font-size:15px;letter-spacing:1.4px;text-transform:uppercase;font-style:italic;color:#fff}
+.cr-card p{margin:2px 0 0;font-size:11px;color:#9cb6d6;line-height:1.4}
+.cr-rc-in{width:100%;box-sizing:border-box;text-align:center;font-size:22px!important;font-weight:800;letter-spacing:7px;text-transform:uppercase;padding:9px 10px!important;border-radius:10px!important;background:#060c18!important;border:1px solid #a855f788!important;color:#fff!important}
+.cr-cta{width:100%;padding:11px 14px!important;border-radius:10px!important;font-size:13px!important;font-weight:800!important;letter-spacing:1.8px!important;text-transform:uppercase;font-style:italic;border:0!important;color:#05101e!important;background:linear-gradient(100deg,#5cf2ff,#2b8cff,#5cf2ff)!important;background-size:200% 200%!important;animation:crShimmer 3.2s ease infinite;box-shadow:0 4px 18px #35d6ff55}
+.cr-cta.purple{color:#fff!important;background:linear-gradient(100deg,#9333ea,#ec4899,#9333ea)!important;box-shadow:0 4px 18px #a855f755}
+.cr-room-hero{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;padding:12px 14px;border-radius:14px;background:linear-gradient(115deg,#0d2240f2,#1b133cf2 60%,#0f1a2ff2);border:1px solid #35d6ff66;box-shadow:0 10px 26px #00000066,inset 0 1px 0 #ffffff22;margin-bottom:10px}
+.cr-live-dot{width:8px;height:8px;border-radius:50%;background:#4ef29b;box-shadow:0 0 10px #4ef29b;display:inline-block;animation:crPulse 1.6s infinite}
+.cr-code-box{display:flex;flex-direction:column;gap:3px}
+.cr-code-box small{display:flex;align-items:center;gap:6px;font-size:10px;letter-spacing:1.8px;color:#8be9ff;text-transform:uppercase;font-weight:700}
+.cr-code-val{font-size:28px;font-weight:900;letter-spacing:8px;color:#fff;user-select:text;text-shadow:0 0 18px #35d6ff99;line-height:1.1}
+.cr-pill{display:inline-flex;align-items:center;gap:5px;padding:4px 10px;border-radius:999px;font-size:10px;letter-spacing:.9px;font-weight:800;text-transform:uppercase;background:#0a1526;border:1px solid #35d6ff55;color:#8be9ff}
+.cr-pill.ok{border-color:#4ef29b88;color:#7dffb3;background:#0a2219}.cr-pill.warn{border-color:#ffbe5588;color:#ffd480;background:#261a0a}.cr-pill.host{border-color:#ffd23f99;color:#ffe27a;background:#292008}
+.cr-grid2x2{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0 10px}
+@media(max-width:560px){.cr-grid2x2{grid-template-columns:1fr}}
+.cr-pcard{position:relative;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 11px;border-radius:11px;background:linear-gradient(135deg,#0f1a2ee6,#0a101ee6);border:1px solid #ffffff1f;box-shadow:0 4px 14px #00000044;overflow:hidden}
+.cr-pcard::after{content:'';position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--carc,#35d6ff)}
+.cr-pcard.me{border-color:#35d6ff99;background:linear-gradient(135deg,#122947f0,#0b1528f0);box-shadow:0 0 18px #35d6ff28}
+.cr-pcard.empty{border:1px dashed #35d6ff38;background:#080e1a88;box-shadow:none;justify-content:flex-start;opacity:.72}
+.cr-pcard.empty::after{background:#35d6ff33}
+.cr-pmeta{display:flex;align-items:center;gap:9px;min-width:0;padding-left:4px}
+.cr-slot{min-width:34px;height:30px;border-radius:8px;display:grid;place-items:center;font-weight:900;font-size:12px;font-style:italic;background:linear-gradient(135deg,#35d6ff30,#1b5fff28);border:1px solid #35d6ff77;color:#9ef0ff;flex-shrink:0}
+.cr-pcard.empty .cr-slot{background:#ffffff0a;border-color:#ffffff22;color:#6e85a6}
+.cr-pinfo{display:flex;flex-direction:column;min-width:0;gap:1px}.cr-pinfo b{font-size:13px;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.cr-pinfo small{font-size:10px;color:#9bb5d4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .cr-pacts{display:flex;align-items:center;gap:5px;flex-wrap:wrap;justify-content:flex-end}
-.cr-mini{padding:4px 8px!important;font-size:10px!important;letter-spacing:.6px!important}
-.cr-track{display:flex;align-items:center;gap:10px;padding:8px;margin:8px 0;border-radius:9px;background:#0d1524cc;border:1px solid #ffffff1f}
-.cr-track-img{width:76px;height:46px;border-radius:6px;background-size:cover;background-position:center;border:1px solid #35d6ff55;flex-shrink:0}
-.cr-chat{margin:8px 0;padding:8px;border-radius:9px;background:#09101dcc;border:1px solid #ffffff1a}
-.cr-chat-log{max-height:76px;overflow-y:auto;font-size:11px;line-height:1.45;margin-bottom:6px;color:#dce9fa}
-.cr-chat-log div{margin:2px 0}.cr-chat-log b{color:#7de6ff}
+.cr-mini{padding:5px 9px!important;font-size:10px!important;font-weight:700!important;letter-spacing:.7px!important;border-radius:7px!important;text-transform:uppercase}
+.cr-room-mid{display:grid;grid-template-columns:1fr 1.15fr;gap:10px;margin:8px 0 10px}
+@media(max-width:620px){.cr-room-mid{grid-template-columns:1fr}}
+.cr-track-banner{position:relative;min-height:118px;border-radius:12px;overflow:hidden;background-size:cover;background-position:center;border:1px solid #35d6ff66;display:flex;flex-direction:column;justify-content:flex-end;padding:10px 12px;box-shadow:0 6px 20px #00000055}
+.cr-track-banner::before{content:'';position:absolute;inset:0;background:linear-gradient(180deg,#050a1433 0%,#050a14cc 65%,#050a14f2 100%)}
+.cr-track-banner>*{position:relative;z-index:1}
+.cr-track-top{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:auto}
+.cr-track-name{font-size:17px;font-weight:900;font-style:italic;letter-spacing:.6px;color:#fff;text-shadow:0 2px 8px #000}
+.cr-track-sub{font-size:10px;letter-spacing:1.3px;text-transform:uppercase;color:#8be9ff;font-weight:700}
+.cr-chat{display:flex;flex-direction:column;padding:9px 10px;border-radius:12px;background:#070d19e6;border:1px solid #ffffff22}
+.cr-chat-log{height:64px;overflow-y:auto;font-size:11px;line-height:1.45;margin-bottom:6px;color:#dce9fa;padding-right:4px}
+.cr-chat-log div{margin:2px 0}.cr-chat-log b{color:#6ff3ff}
 .cr-qbar{display:flex;gap:4px;flex-wrap:wrap;margin-bottom:6px}
-.cr-chat-in{display:flex;gap:6px}.cr-chat-in input{flex:1;margin:0!important;padding:6px 8px!important;font-size:12px!important}
-.cr-sec{font-size:11px;letter-spacing:1.6px;text-transform:uppercase;color:#7de6ff;margin:12px 0 6px;font-weight:700}
+.cr-qbar button{padding:3px 7px!important;font-size:10px!important;border-radius:999px!important;background:#12223a!important;border:1px solid #35d6ff44!important;color:#c9f4ff!important}
+.cr-chat-in{display:flex;gap:6px}.cr-chat-in input{flex:1;margin:0!important;padding:6px 9px!important;font-size:12px!important;border-radius:8px!important;background:#0c1526!important;border:1px solid #ffffff26!important}
+.cr-launch-bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:8px;padding-top:8px;border-top:1px solid #ffffff1a}
+.cr-launch-bar [data-n=go]{flex:1.4;min-width:130px;padding:12px 16px!important;border-radius:10px!important;font-size:15px!important;font-weight:900!important;font-style:italic;letter-spacing:2px!important;text-transform:uppercase;border:0!important;color:#041120!important;background:linear-gradient(100deg,#6ff3ff,#2f8bff,#6ff3ff)!important;background-size:200% 200%!important;animation:crShimmer 2.8s ease infinite;box-shadow:0 4px 20px #35d6ff66}
+.cr-launch-bar [data-z=room]{flex:1.1;min-width:120px;padding:12px 14px!important;border-radius:10px!important;font-size:13px!important;font-weight:900!important;font-style:italic;letter-spacing:1.4px!important;text-transform:uppercase;border:0!important;color:#fff!important;background:linear-gradient(100deg,#ff5e3a,#ff2a6d)!important;box-shadow:0 4px 18px #ff3b5c55}
+.cr-launch-bar [data-n=ready]{flex:1.3;padding:11px 14px!important;border-radius:10px!important;font-size:13px!important;font-weight:800!important;letter-spacing:1.2px!important;text-transform:uppercase}
+.cr-launch-bar [data-n=leave]{padding:11px 14px!important;border-radius:10px!important;font-size:12px!important;background:#26131c!important;border:1px solid #ff4f7b55!important;color:#ff9bb5!important}
+.cr-net-top{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;border-radius:12px;background:linear-gradient(120deg,#12243d,#1c1638);border:1px solid #35d6ff55;margin-bottom:10px}
+.cr-sec{font-size:11px;letter-spacing:1.8px;text-transform:uppercase;color:#7de6ff;margin:12px 0 6px;font-weight:800}
 .cr-fgrid{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0}.cr-fgrid input{flex:1;min-width:110px;margin:0!important}
-.cr-notice{padding:7px 10px;border-radius:8px;background:#162844;border:1px solid #35d6ff55;font-size:12px;color:#dff6ff;margin:0 0 8px}
+.cr-notice{padding:8px 11px;border-radius:9px;background:linear-gradient(90deg,#132c4d,#1a2244);border:1px solid #35d6ff66;font-size:12px;color:#e4f8ff;margin:0 0 9px}
 </style>`);
 
 function iceEndpoint(){
@@ -168,15 +202,16 @@ function panel(){if(NET.racing)return;
   const orderedIds=NET.order.length?NET.order.filter(id=>NET.players[id]):Object.keys(NET.players);
   Object.keys(NET.players).forEach(id=>{if(!orderedIds.includes(id))orderedIds.push(id)});
   const list=orderedIds.map((id,idx)=>({id,...NET.players[id],slot:idx}));
-  const netBadge=`<span class="cr-pill ${NET.hasTurn?'ok':''}">${NET.hasTurn?'4G/5G Relay Ready':'Wi-Fi / P2P'}</span>`;
+  const netBadge=`<span class="cr-pill ${NET.hasTurn?'ok':''}"><span class="cr-live-dot" style="${NET.hasTurn?'':'background:#35d6ff;box-shadow:0 0 8px #35d6ff'}"></span>${NET.hasTurn?'4G/5G Relay':'Wi-Fi P2P'}</span>`;
   if(!inRoom()){
     const preCode=esc(NET._prefillCode||'');
     show('MULTIPLAYER',
       (NET.msg?`<div class="cr-notice">${esc(NET.msg)}</div>`:'')+
-      `<div class="cr-net-top"><div><b>Live Multiplayer Rooms</b><br><small style="color:#9bb5d4">Up to 4 players · 4G/5G & Wi-Fi</small></div>${netBadge}</div>`+
-      `<div class="row" style="margin-bottom:10px"><button data-n="host" style="flex:1">Create Room</button><button data-a="friends">Friends (${S.friends.length})</button></div>`+
-      `<div class="cr-sec">Join with Room Code</div>`+
-      `<div class="cr-fgrid"><input id="rc" maxlength="5" value="${preCode}" placeholder="5-letter code" autocapitalize="characters"><button data-n="join">Join Room</button></div>`
+      `<div class="cr-room-hero"><div class="cr-code-box"><small><span class="cr-live-dot"></span>COAST RUN ONLINE</small><b style="font-size:18px;font-style:italic;letter-spacing:.8px">RACE &amp; ARENA ROOMS</b></div><div class="cr-pacts">${netBadge}<button class="cr-mini" data-a="friends">Friends (${S.friends.length})</button></div></div>`+
+      `<div class="cr-hub">`+
+        `<div class="cr-card"><div><h3>Host a Room</h3><p>Create a private 4-player lobby, pick any unlocked track or Combat Arena, and share your 5-letter code.</p></div><button class="cr-cta" data-n="host">Create Room</button></div>`+
+        `<div class="cr-card join"><div><h3>Join a Friend</h3><p>Enter your friend’s 5-character room code to jump straight onto the starting grid.</p></div><input id="rc" class="cr-rc-in" maxlength="5" value="${preCode}" placeholder="CODE" autocapitalize="characters"><button class="cr-cta purple" data-n="join">Join Room</button></div>`+
+      `</div>`
     );
     return;
   }
@@ -184,25 +219,32 @@ function panel(){if(NET.racing)return;
   const pic=(typeof MAP_PICS!=='undefined'&&MAP_PICS[NET.map||0])?MAP_PICS[NET.map||0]:'';
   const meRec=NET.players[NET.me];
   const myReady=meRec?meRec.ready!==false:true;
-  const allReady=list.length>1&&list.every(p=>p.host||p.ready!==false);
-  const chatHtml=`<div class="cr-chat"><div class="cr-chat-log">${NET.chat.length?NET.chat.map(c=>`<div><b>${esc(c.n)}:</b> ${esc(c.m)}</div>`).join(''):'<div style="color:#7c93b2">Room chat — say hi or pick a track!</div>'}</div>`+
-    `<div class="cr-qbar">${['Ready!','Let\'s go!','Arena?','Rematch!','GG!'].map(q=>`<button class="cr-mini" data-q="${esc(q)}">${esc(q)}</button>`).join('')}</div>`+
-    `<div class="cr-chat-in"><input id="rchat" maxlength="90" placeholder="Message room…"><button class="cr-mini" data-n="chat">Send</button></div></div>`;
-  show('MULTIPLAYER ROOM',
+  const slotsHtml=[0,1,2,3].map(idx=>{
+    const p=list[idx];
+    if(!p){
+      return `<div class="cr-pcard empty"><div class="cr-pmeta"><span class="cr-slot">P${idx+1}</span><div class="cr-pinfo"><b>Open Grid Slot</b><small>Share code ${NET.code} to invite</small></div></div></div>`;
+    }
+    const isMe=p.id===NET.me;
+    const isFr=!isMe&&!!findFriend(p.tag,p.n);
+    const carColor=(typeof RIDES!=='undefined'&&RIDES[p.car])?RIDES[p.car][2]:'#35d6ff';
+    const status=p.host?'<span class="cr-pill host">Host</span>':(p.ready===false?'<span class="cr-pill warn">Wait</span>':'<span class="cr-pill ok">Ready</span>');
+    const addBtn=(!isMe&&!isFr)?`<button class="cr-mini" data-n="addp:${esc(p.id)}">+ Friend</button>`:(isFr?'<span class="cr-pill">Friend</span>':'');
+    const kickBtn=(NET.host&&!isMe)?`<button class="cr-mini" data-n="kick:${esc(p.id)}" title="Remove player">Kick</button>`:'';
+    return `<div class="cr-pcard ${isMe?'me':''}" style="--carc:${esc(carColor)}"><div class="cr-pmeta"><span class="cr-slot">P${p.slot+1}</span><div class="cr-pinfo"><b>${esc(p.n)}${isMe?' (YOU)':''}</b><small>${esc(p.car||'Sunburst')}${p.tag?' · '+esc(p.tag):''}</small></div></div><div class="cr-pacts">${status}${addBtn}${kickBtn}</div></div>`;
+  }).join('');
+  const trackHtml=`<div class="cr-track-banner" style="${pic?`background-image:url(${pic})`:'background:linear-gradient(135deg,#132a4a,#0c1528)'}">`+
+    `<div class="cr-track-top"><span class="cr-pill">2×2 Grid</span>${NET.host?'<button class="cr-mini" data-n="map">Change Track</button>':''}</div>`+
+    `<div class="cr-track-name">${esc(mObj.n)}</div><div class="cr-track-sub">${(mObj.len/1000).toFixed(1)} KM · LIVE MULTIPLAYER</div></div>`;
+  const chatHtml=`<div class="cr-chat"><div class="cr-chat-log">${NET.chat.length?NET.chat.map(c=>`<div><b>${esc(c.n)}:</b> ${esc(c.m)}</div>`).join(''):'<div style="color:#7c93b2">Room comms online — say hi or call Arena!</div>'}</div>`+
+    `<div class="cr-qbar">${['Ready!','Let\'s go!','Arena?','Rematch!','GG!'].map(q=>`<button data-q="${esc(q)}">${esc(q)}</button>`).join('')}</div>`+
+    `<div class="cr-chat-in"><input id="rchat" maxlength="90" placeholder="Message racers…"><button class="cr-mini" data-n="chat">Send</button></div></div>`;
+  show('RACE LOBBY',
     (NET.msg?`<div class="cr-notice">${esc(NET.msg)}</div>`:'')+
-    `<div class="cr-net-top"><div class="cr-code-box"><small>Room Code · ${list.length}/4 Players</small><span class="cr-code-val">${NET.code}</span></div>`+
+    `<div class="cr-room-hero"><div class="cr-code-box"><small><span class="cr-live-dot"></span>ROOM CODE · ${list.length}/4 RACERS</small><span class="cr-code-val">${NET.code}</span></div>`+
     `<div class="cr-pacts">${netBadge}<button class="cr-mini" data-n="copycode">Copy</button><button class="cr-mini" data-n="sharecode">Invite</button></div></div>`+
-    list.map(p=>{
-      const isMe=p.id===NET.me;
-      const isFr=!isMe&&!!findFriend(p.tag,p.n);
-      const status=p.host?'<span class="cr-pill ok">Host</span>':(p.ready===false?'<span class="cr-pill warn">Not Ready</span>':'<span class="cr-pill ok">Ready</span>');
-      const addBtn=(!isMe&&!isFr)?`<button class="cr-mini" data-n="addp:${esc(p.id)}">+ Friend</button>`:(isFr?'<span class="cr-pill">Friend</span>':'');
-      const kickBtn=(NET.host&&!isMe)?`<button class="cr-mini" data-n="kick:${esc(p.id)}" title="Remove player">Kick</button>`:'';
-      return `<div class="cr-pcard ${isMe?'me':''}"><div class="cr-pmeta"><span class="cr-slot">P${p.slot+1}</span><div class="cr-pinfo"><b>${esc(p.n)}${isMe?' (You)':''}</b><small>${esc(p.car||'Sunburst')}${p.tag?' · '+esc(p.tag):''}</small></div></div><div class="cr-pacts">${status}${addBtn}${kickBtn}</div></div>`;
-    }).join('')+
-    `<div class="cr-track">${pic?`<div class="cr-track-img" style="background-image:url(${pic})"></div>`:''}<div style="flex:1"><b>${esc(mObj.n)}</b><br><small style="color:#9bb5d4">${(mObj.len/1000).toFixed(1)} km · Deterministic 2×2 Grid</small></div>${NET.host?'<button class="cr-mini" data-n="map">Change Track</button>':''}</div>`+
-    chatHtml+
-    `<div class="row">${NET.host?(list.length>1?`<button data-n="go">${allReady?'Start race':'Start race'}</button>`:'<span>Waiting for players…</span>'):`<button data-n="ready">${myReady?'Ready ✓':'Set Ready'}</button>`}<button data-n="leave">Leave room</button></div>`
+    `<div class="cr-grid2x2">${slotsHtml}</div>`+
+    `<div class="cr-room-mid">${trackHtml}${chatHtml}</div>`+
+    `<div class="cr-launch-bar">${NET.host?(list.length>1?'<button data-n="go">Start race</button>':'<span class="cr-pill" style="flex:1;justify-content:center;padding:10px">Waiting for at least 1 friend to join…</span>'):`<button data-n="ready">${myReady?'Ready ✓ (Tap to pause)':'Set Ready'}</button>`}<button data-n="leave">Leave</button></div>`
   );
   const log=$('panel').querySelector('.cr-chat-log');if(log)log.scrollTop=log.scrollHeight;
 }
