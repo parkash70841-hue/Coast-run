@@ -157,9 +157,9 @@ function arenaStart(online,mode){
   /* Deterministic spawn order in multiplayer so no two players ever spawn on top of each other */
   const humanIds=online?(NET.order&&NET.order.length?NET.order.filter(id=>NET.players[id]):Object.keys(NET.players)):['solo'];
   const myId=online?NET.me:'solo';
-  const total=Math.max(6,humanIds.length);
+  const total=online?Math.max(1,humanIds.length):4;
   AR.f=humanIds.map((id,i)=>fighter(id,online?NET.players[id].n:S.name,id===myId?S.car:kinds[(i+2)%kinds.length],id===myId?'me':'remote',i,total));
-  for(let i=AR.f.length;i<6;i++)AR.f.push(fighter('bot'+i,names[i-1]||'Ace',kinds[i%kinds.length],!online||NET.host?'bot':'remote',i,total));
+  if(!online)for(let i=AR.f.length;i<4;i++)AR.f.push(fighter('bot'+i,names[i-1]||'Ace',kinds[i%kinds.length],'bot',i,total));
   AR.picks.forEach(p=>p.wait=0);
   zoneRing.visible=zoneWall.visible=(AR.mode==='koth');
   if(AR.mode==='koth')setKothSpot(0);
@@ -182,7 +182,7 @@ function shoot(o,rocket,owned){
   const lat=rocket?0:o.side*.55;
   m.position.set(o.x-Math.sin(h)*3.1+Math.cos(h)*lat,1+o.y,o.z-Math.cos(h)*3.1-Math.sin(h)*lat);
   m.rotation.set(0,h,0);m.scale.set(1,1,1);m.visible=true;
-  const dmgMul=o.over>0?1.4:1;
+  const dmgMul=(o.who==='bot'?0.45:1)*(o.over>0?1.4:1);
   AR.shots.push({m,h,rocket,from:o.id,owned,life:rocket?3.2:.95,sp:rocket?64:145,mul:dmgMul,lock:rocket&&o.who=='me'?AR.lockId:''});
   const me2=me_();
   if(o.who=='me'||(me2&&Math.hypot(o.x-me2.x,o.z-me2.z)<28))boom(rocket?920:3600,rocket?120:540,rocket?.48:.065,o.who=='me'?.24:.09);
@@ -386,13 +386,11 @@ function arenaStep(dt){
       }
       const thr=o.stuck>1.1?-1:(wantFight&&tg&&minD<10?.35:1);
       if(o.stuck>1.7)o.stuck=0;
-      drive(o,Math.abs(aim)<.07?0:-Math.sign(aim),thr,top*.82*skill,dt);
+      drive(o,Math.abs(aim)<.12?0:-Math.sign(aim),thr,top*.48*skill,dt);
       if(tg){
         const combatAim=Math.abs(wrap(Math.atan2(o.x-tg.x,o.z-tg.z)-o.h));
-        if(combatAim<.24&&minD<38&&o.gun<=0){o.gun=.28/skill;shoot(o,false,true);send_({t:'shot',id:o.id,r:0})}
-        if(combatAim<.32&&minD<46&&o.rk<=0){o.rk=6/skill;shoot(o,true,true);send_({t:'shot',id:o.id,r:1})}
-        // Drop mine if chased closely from behind
-        if(minD<14&&combatAim>2.2&&o.mines>0){o.mines--;dropMine(o,true);send_({t:'mine',id:o.id})}
+        if(combatAim<.12&&minD<26&&o.gun<=0){o.gun=.95/skill;shoot(o,false,true);send_({t:'shot',id:o.id,r:0})}
+        if(combatAim<.15&&minD<32&&o.rk<=0){o.rk=14/skill;shoot(o,true,true);send_({t:'shot',id:o.id,r:1})}
       }
     }
     /* Pickups */

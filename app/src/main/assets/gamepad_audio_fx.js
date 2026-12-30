@@ -11,6 +11,100 @@
     box-shadow: 0 0 18px rgba(53,214,255,0.75) !important;
     transition: outline 0.08s ease, box-shadow 0.08s ease;
   }
+
+  /* ---------- v22: Hide phone controls on Keyboard/Mouse or Controller ---------- */
+  body[data-input="kb"] #left,
+  body[data-input="kb"] #right,
+  body[data-input="kb"] #brake,
+  body[data-input="kb"] #nitro,
+  body[data-input="kb"] #fire,
+  body[data-input="kb"] #rocket,
+  body[data-input="kb"] #mineBtn,
+  body[data-input="kb"] #skill,
+  body[data-input="kb"] #item,
+  body[data-input="kb"] #gas,
+  body[data-input="pad"] #left,
+  body[data-input="pad"] #right,
+  body[data-input="pad"] #brake,
+  body[data-input="pad"] #nitro,
+  body[data-input="pad"] #fire,
+  body[data-input="pad"] #rocket,
+  body[data-input="pad"] #mineBtn,
+  body[data-input="pad"] #skill,
+  body[data-input="pad"] #item,
+  body[data-input="pad"] #gas {
+    opacity: 0 !important;
+    pointer-events: none !important;
+    visibility: hidden !important;
+  }
+
+  /* Compact bottom control hint bar for Keyboard/Mouse & Controller */
+  #cr-input-bar {
+    position: fixed;
+    bottom: 8px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 20;
+    display: none;
+    align-items: center;
+    gap: 5px;
+    flex-wrap: nowrap;
+    max-width: 96vw;
+    overflow-x: auto;
+    padding: 4px 9px;
+    border-radius: 16px;
+    background: rgba(8,14,30,0.72);
+    border: 1px solid rgba(53,214,255,0.35);
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+    color: #d9eeff;
+    font-size: 10px;
+    font-weight: 700;
+    pointer-events: none;
+    white-space: nowrap;
+  }
+  #cr-input-bar .cr-ib-mode {
+    color: #35d6ff;
+    font-weight: 900;
+    letter-spacing: 0.5px;
+    padding-right: 4px;
+    border-right: 1px solid rgba(255,255,255,0.18);
+  }
+  #cr-input-bar kbd {
+    display: inline-block;
+    padding: 1px 4px;
+    border-radius: 4px;
+    background: rgba(255,255,255,0.14);
+    border: 1px solid rgba(255,255,255,0.22);
+    color: #fff;
+    font-family: inherit;
+    font-size: 9px;
+    font-weight: 800;
+    margin-right: 2px;
+  }
+  #cr-input-bar span { opacity: 0.9; }
+
+  /* Compact mobile Arena button cluster (prevents crowding / overlap) */
+  body.cr-in-arena #left:not(.cr-placed)    { width: 60px !important; height: 60px !important; left: 10px !important; bottom: 10px !important; }
+  body.cr-in-arena #right:not(.cr-placed)   { width: 60px !important; height: 60px !important; left: 76px !important; bottom: 10px !important; }
+  body.cr-in-arena #nitro:not(.cr-placed)   { width: 62px !important; height: 62px !important; right: 10px !important; bottom: 10px !important; border-width: 3px !important; }
+  body.cr-in-arena #nitro:not(.cr-placed) svg { width: 22px !important; height: 22px !important; }
+  body.cr-in-arena #nitro:not(.cr-placed) .cr-sub { display: none !important; }
+  body.cr-in-arena #brake:not(.cr-placed)   { width: 52px !important; height: 52px !important; right: 78px !important; bottom: 10px !important; font-size: 8px !important; }
+  body.cr-in-arena #brake:not(.cr-placed) svg { width: 20px !important; height: 20px !important; }
+  body.cr-in-arena #fire:not(.cr-placed)    { width: 56px !important; height: 56px !important; right: 136px !important; bottom: 10px !important; font-size: 9px !important; }
+  body.cr-in-arena #rocket:not(.cr-placed)  { width: 48px !important; height: 48px !important; right: 12px !important; bottom: 78px !important; font-size: 7.5px !important; line-height: 1 !important; }
+  body.cr-in-arena #mineBtn:not(.cr-placed) { width: 48px !important; height: 48px !important; right: 66px !important; bottom: 78px !important; font-size: 8px !important; }
+  body.cr-in-arena #skill:not(.cr-placed)   { width: 48px !important; height: 48px !important; right: 120px !important; bottom: 78px !important; font-size: 7.5px !important; line-height: 1.05 !important; }
+  body.cr-in-arena #item:not(.cr-placed)    { width: 48px !important; height: 48px !important; right: 174px !important; bottom: 78px !important; font-size: 7.5px !important; line-height: 1.05 !important; }
+  body.cr-in-arena #gas:not(.cr-placed)     { width: 56px !important; height: 56px !important; right: 10px !important; bottom: 10px !important; font-size: 9px !important; }
+  body.cr-in-arena #left:not(.cr-placed) svg,
+  body.cr-in-arena #right:not(.cr-placed) svg { width: 22px !important; height: 22px !important; }
+  body.cr-in-arena #left:not(.cr-placed) .cr-lbl,
+  body.cr-in-arena #right:not(.cr-placed) .cr-lbl,
+  body.cr-in-arena #brake:not(.cr-placed) .cr-lbl,
+  body.cr-in-arena #nitro:not(.cr-placed) .cr-lbl { font-size: 7.5px !important; }
+
   #cr-pad-badge {
     position: fixed;
     top: 10px;
@@ -30,7 +124,7 @@
   }
   `;
   document.head.insertAdjacentHTML('beforeend', `<style id="cr-v17-css">${css}</style>`);
-  document.body.insertAdjacentHTML('beforeend', '<div id="cr-pad-badge"></div>');
+  document.body.insertAdjacentHTML('beforeend', '<div id="cr-pad-badge"></div><div id="cr-input-bar"></div>');
 
   let _badgeT = 0;
   function showPadBadge(msg) {
@@ -171,6 +265,8 @@
     const ax1 = Math.abs(g.axes[1] || 0) > 0.18 ? g.axes[1] : 0;
     const ax3 = Math.abs(g.axes[3] || 0) > 0.18 ? g.axes[3] : 0; // Right stick Y for scrolling!
 
+    const anyBtn = g.buttons.some(b => b && (b.pressed || b.value > 0.35));
+    if (anyBtn || Math.abs(ax0) > 0.3 || Math.abs(ax1) > 0.3 || Math.abs(ax3) > 0.3) setInputMode('pad');
     const inMenu = isMenuActive();
 
     if (!inMenu) {
@@ -189,10 +285,25 @@
       // Gas / Race ONLY: R2/RT (7) — never triggers nitro!
       keys.ArrowUp = btn(7);
 
-      // Hold-type NITRO (separate dedicated buttons): X/Square (2), L1/LB (4), or R1/RB (5)
-      const nit = btn(2) || btn(4) || btn(5);
-      if (window.CRControls && window.CRControls.setPadNitro) {
-        window.CRControls.setPadNitro(nit);
+      const inArena = typeof AR !== 'undefined' && !!AR.on;
+      if (inArena) {
+        // Arena Hold-type NITRO: L1/LB (4) or X/Square (2)
+        const nit = btn(4) || btn(2);
+        if (window.CRControls && window.CRControls.setPadNitro) window.CRControls.setPadNitro(nit);
+        // Arena Machine Gun (hold): R1/RB (5) or A/Cross (0)
+        AR.fire = btn(5) || btn(0);
+        // Arena Missile/Rocket: Y/Triangle (3)
+        if (edge(3) && $('rocket')) $('rocket').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true }));
+        // Arena Mine: B/Circle (1)
+        if (edge(1) && $('mineBtn')) $('mineBtn').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true }));
+        // Arena Skill: L3 (10)
+        if (edge(10) && $('skill')) $('skill').click();
+        // Arena Mystery Box Item / Grab & Throw: R3 (11)
+        if (edge(11) && $('item')) $('item').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true }));
+      } else {
+        // Race Hold-type NITRO (separate from Gas R2/RT): X/Square (2), L1/LB (4), or R1/RB (5)
+        const nit = btn(2) || btn(4) || btn(5);
+        if (window.CRControls && window.CRControls.setPadNitro) window.CRControls.setPadNitro(nit);
       }
 
       // Pause: Start (9)
@@ -209,10 +320,11 @@
       if (Math.abs(ax3) > 0.2) scrollActiveContainer(ax3 * 18);
 
       const now = performance.now();
-      const dUp = btn(12) || ax1 < -0.5;
-      const dDown = btn(13) || ax1 > 0.5;
-      const dLeft = btn(14) || ax0 < -0.55;
-      const dRight = btn(15) || ax0 > 0.55;
+      // ONLY Left Joystick selects/navigates menus — D-pad buttons intentionally disabled
+      const dUp = ax1 < -0.5;
+      const dDown = ax1 > 0.5;
+      const dLeft = ax0 < -0.55;
+      const dRight = ax0 > 0.55;
 
       if (now >= _navCooldown) {
         if (dDown || dRight) { movePadFocus(1); _navCooldown = now + 260; }
@@ -257,7 +369,9 @@
     isConnected: () => _padConnected,
     poll: pollGamepad,
     moveFocus: movePadFocus,
-    scroll: scrollActiveContainer
+    scroll: scrollActiveContainer,
+    setInputMode: m => setInputMode(m),
+    getInputMode: () => _inputMode
   };
 
   /* ---------- 4. PRO AUDIO FX (Turbo Blow-Off, Gear Shifts, Tire Screech, Crash Crunch) ---------- */
@@ -391,6 +505,104 @@
       }
     };
   }
+
+
+  /* ---------- 6. ARENA KEYBOARD + MOUSE FULL CONTROLS ---------- */
+  addEventListener('keydown', e => {
+    if (e.target && /^(INPUT|TEXTAREA)$/.test(e.target.tagName)) return;
+    if (typeof AR === 'undefined' || !AR.on || !run || paused) return;
+    if (e.code === 'KeyW') keys.ArrowUp = true;
+    if (e.code === 'KeyS') { keys.ArrowDown = true; braking = true; }
+    if (e.code === 'KeyA') keys.ArrowLeft = true;
+    if (e.code === 'KeyD') keys.ArrowRight = true;
+    if (e.code === 'Space' || e.code === 'KeyF') { e.preventDefault(); AR.fire = true; }
+    if (!e.repeat && (e.code === 'KeyE' || e.code === 'KeyR') && $('rocket')) {
+      $('rocket').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true }));
+    }
+    if (!e.repeat && (e.code === 'KeyM' || e.code === 'KeyV') && $('mineBtn')) {
+      $('mineBtn').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true }));
+    }
+    if (!e.repeat && (e.code === 'KeyG' || e.code === 'KeyC') && $('skill')) {
+      $('skill').click();
+    }
+  });
+  addEventListener('keyup', e => {
+    if (e.code === 'KeyW') keys.ArrowUp = false;
+    if (e.code === 'KeyS') { keys.ArrowDown = false; braking = false; }
+    if (e.code === 'KeyA') keys.ArrowLeft = false;
+    if (e.code === 'KeyD') keys.ArrowRight = false;
+    if ((e.code === 'Space' || e.code === 'KeyF') && typeof AR !== 'undefined') AR.fire = false;
+  });
+  if (typeof c !== 'undefined' && c) {
+    c.addEventListener('mousedown', e => {
+      if (typeof AR === 'undefined' || !AR.on || !run || paused) return;
+      if (e.button === 0) AR.fire = true;
+      else if (e.button === 2 && $('rocket')) $('rocket').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true }));
+      else if (e.button === 1 && $('mineBtn')) { e.preventDefault(); $('mineBtn').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true })); }
+    });
+    addEventListener('mouseup', e => {
+      if (e.button === 0 && typeof AR !== 'undefined' && AR.on) AR.fire = false;
+    });
+    c.addEventListener('contextmenu', e => {
+      if (typeof AR !== 'undefined' && AR.on && run && !paused) e.preventDefault();
+    });
+  }
+
+
+  /* ---------- 7. AUTO-DETECT INPUT MODE (Touch vs Keyboard/Mouse vs Controller) ---------- */
+  let _inputMode = 'touch';
+  function renderInputBar() {
+    const bar = $('cr-input-bar');
+    if (!bar) return;
+    const inArena = typeof AR !== 'undefined' && !!AR.on;
+    document.body.classList.toggle('cr-in-arena', inArena);
+    const show = run && !paused && (_inputMode === 'kb' || _inputMode === 'pad');
+    if (!show) { bar.style.display = 'none'; return; }
+    if (_inputMode === 'pad') {
+      bar.innerHTML = inArena
+        ? '<span class="cr-ib-mode">🎮 PAD</span>'
+          + '<span><kbd>LS</kbd>Steer</span><span><kbd>R2</kbd>Gas</span><span><kbd>L2</kbd>Brake</span>'
+          + '<span><kbd>L1/X</kbd>Nitro</span><span><kbd>R1/A</kbd>Fire</span><span><kbd>Y</kbd>Missile</span>'
+          + '<span><kbd>B</kbd>Mine</span><span><kbd>L3</kbd>Skill</span><span><kbd>R3</kbd>Item</span>'
+        : '<span class="cr-ib-mode">🎮 PAD</span>'
+          + '<span><kbd>LS</kbd>Steer</span><span><kbd>R2</kbd>Gas</span><span><kbd>L2</kbd>Brake</span>'
+          + '<span><kbd>X/L1</kbd>Nitro</span><span><kbd>Start</kbd>Pause</span><span><kbd>Sel</kbd>Set</span>';
+    } else {
+      bar.innerHTML = inArena
+        ? '<span class="cr-ib-mode">⌨️ KB+M</span>'
+          + '<span><kbd>WASD</kbd>Drive</span><span><kbd>Shift</kbd>Nitro</span>'
+          + '<span><kbd>LMB/Space</kbd>Fire</span><span><kbd>RMB/E</kbd>Missile</span>'
+          + '<span><kbd>M</kbd>Mine</span><span><kbd>G</kbd>Skill</span><span><kbd>Q</kbd>Item</span>'
+        : '<span class="cr-ib-mode">⌨️ KB+M</span>'
+          + '<span><kbd>WASD/Arrows</kbd>Drive</span><span><kbd>Shift/N</kbd>Nitro</span>'
+          + '<span><kbd>Esc</kbd>Pause</span>';
+    }
+    bar.style.display = 'flex';
+  }
+
+  function setInputMode(mode) {
+    if (mode !== 'touch' && mode !== 'kb' && mode !== 'pad') return;
+    if (_inputMode !== mode) {
+      _inputMode = mode;
+      document.body.dataset.input = mode;
+      if (mode !== 'pad') document.body.classList.remove('cr-pad-mode');
+    }
+    renderInputBar();
+  }
+  document.body.dataset.input = 'touch';
+
+  addEventListener('touchstart', () => setInputMode('touch'), { passive: true, capture: true });
+  addEventListener('pointerdown', e => {
+    if (e.pointerType === 'touch') setInputMode('touch');
+    else if (e.pointerType === 'mouse') setInputMode('kb');
+  }, { passive: true, capture: true });
+  addEventListener('keydown', e => {
+    if (e.target && /^(INPUT|TEXTAREA)$/.test(e.target.tagName)) return;
+    setInputMode('kb');
+  }, { passive: true, capture: true });
+
+  // Sync bar visibility on match state changes
+  setInterval(renderInputBar, 250);
 
   /* ---------- Start 60Hz Gamepad polling loop ---------- */
   setInterval(pollGamepad, 16);
