@@ -70,10 +70,23 @@
     const online = !!ev.online;
     const mult = online ? 1.0 : 0.65;
 
-    // Career RP (always advances offline or online)
-    let rpGain = ev.mode === 'arena'
-      ? Math.round((25 + (ev.kills || 0) * 10 + (isWin ? 45 : ev.place <= 3 ? 20 : 5)) * mult)
-      : Math.round((20 + Math.max(0, (ev.total - ev.place)) * 16 + (isWin ? 35 : 0) + (ev.diff || 0) * 10) * mult);
+    const prevTier = getTier(r.rp);
+    // Career RP with Rank Minus penalty on poor finishes / losses
+    let rpGain = 0;
+    if (ev.total <= 1) {
+      rpGain = Math.round((20 + (ev.diff || 0) * 6) * mult);
+    } else if (ev.mode === 'arena') {
+      const k = ev.kills || 0;
+      if (isWin) rpGain = Math.round((45 + k * 10) * mult);
+      else if (ev.place <= Math.ceil(ev.total / 2)) rpGain = Math.round((12 + k * 6) * mult);
+      else rpGain = -Math.round(Math.max(8, (ev.place - Math.ceil(ev.total / 2)) * 14 - k * 3) * mult);
+    } else {
+      if (isWin) rpGain = Math.round((40 + (ev.diff || 0) * 10) * mult);
+      else if (ev.place === 2 && ev.total >= 3) rpGain = Math.round((18 + (ev.diff || 0) * 6) * mult);
+      else if (ev.place === ev.total) rpGain = -Math.round((26 - (ev.diff || 0) * 2) * mult);
+      else if (ev.place > Math.ceil(ev.total / 2)) rpGain = -Math.round((14 + (ev.place - Math.ceil(ev.total / 2)) * 6) * mult);
+      else rpGain = Math.round(6 * mult);
+    }
 
     // Streak bonus
     if (isWin) {
@@ -144,7 +157,9 @@
     save();
     // Opportunistic background sync when online
     if (navigator.onLine) setTimeout(() => syncRank(false), 600);
-    return { rpGain, mmrDelta, entry, tier: getTier(r.rp) };
+    const newTier = getTier(r.rp);
+    const tierChange = newTier.idx > prevTier.idx ? 'up' : (newTier.idx < prevTier.idx ? 'down' : '');
+    return { rpGain, mmrDelta, entry, tier: newTier, tierChange };
   }
 
   let _syncing = false;
@@ -297,7 +312,7 @@
             const sign = h.mmrDelta >= 0 ? '+' : '';
             return row(
               `${esc(h.mapName)} · #${h.place}/${h.total} <small style="opacity:.7">${h.synced ? '✓' : 'local'}</small>`,
-              `<span class="cr-rank-delta">+${h.rpDelta} RP · <span class="${cls}">${sign}${h.mmrDelta} MMR</span></span>`
+              `<span class="cr-rank-delta"><span class="${h.rpDelta >= 0 ? 'cr-rank-pos' : 'cr-rank-neg'}">${h.rpDelta >= 0 ? '+' : ''}${h.rpDelta} RP</span> · <span class="${cls}">${sign}${h.mmrDelta} MMR</span></span>`
             );
           }).join('')
         : '<div class="it"><span>Play a solo race, friend room, or arena match to build your rank.</span></div>'
@@ -351,7 +366,7 @@
       const pEl = $('panel')?.querySelector('p');
       if (pEl) {
         pEl.insertAdjacentHTML('beforeend',
-          `<br><b style="color:${res.tier.cur.color}">${res.tier.cur.badge} ${res.tier.cur.name}</b> · +${res.rpGain} RP · ${sign}${res.mmrDelta} MMR ${navigator.onLine ? '(syncing)' : '(saved offline)'}`
+          `<br><b style="color:${res.tier.cur.color}">${res.tier.cur.badge} ${res.tier.cur.name}</b> · <span style="color:${res.rpGain>=0?'#67f2a8':'#ff7b7b'};font-weight:800">${res.rpGain>=0?'+':''}${res.rpGain} RP</span> · ${sign}${res.mmrDelta} MMR${res.tierChange==='up'?' · ▲ PROMOTED!':res.tierChange==='down'?' · ▼ DEMOTED':''} ${navigator.onLine ? '(syncing)' : '(saved offline)'}`
         );
       }
     };
@@ -382,7 +397,7 @@
       const pEl = $('panel')?.querySelector('p');
       if (pEl) {
         pEl.insertAdjacentHTML('beforeend',
-          `<br><b style="color:${res.tier.cur.color}">${res.tier.cur.badge} ${res.tier.cur.name}</b> · +${res.rpGain} RP · ${sign}${res.mmrDelta} MMR`
+          `<br><b style="color:${res.tier.cur.color}">${res.tier.cur.badge} ${res.tier.cur.name}</b> · <span style="color:${res.rpGain>=0?'#67f2a8':'#ff7b7b'};font-weight:800">${res.rpGain>=0?'+':''}${res.rpGain} RP</span> · ${sign}${res.mmrDelta} MMR${res.tierChange==='up'?' · ▲ PROMOTED!':res.tierChange==='down'?' · ▼ DEMOTED':''}`
         );
       }
     };
