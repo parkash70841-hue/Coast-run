@@ -84,6 +84,76 @@ app.use("/peerjs", (req, res, next) => {
   next();
 }, peerServer);
 
+
+/* ---------- Dual-Mode Ranking Sync API (idempotent UUID dedup) ---------- */
+const RANK_FILE = path.join(__dirname, "rank_store.json");
+let rankStore = { seenIds: {}, players: {}, boards: {} };
+try {
+  if (fs.existsSync(RANK_FILE)) {
+    const raw = JSON.parse(fs.readFileSync(RANK_FILE, "utf8"));
+    if (raw && typeof raw === "object") rankStore = raw;
+  }
+} catch (_) {}
+
+function saveRankStore() {
+  try { fs.writeFileSync(RANK_FILE, JSON.stringify(rankStore)); } catch (_) {}
+}
+
+app.options("/api/rank/sync", (req, res) => {
+  res.setHeader("Access-Control-Allow-Origin", "*");
+  res.setHeader("Access-Control-Allow-Methods", "POST, OPTIONS");
+  res.setHeader("Access-Control-Allow-Headers", "Content-Type");
+  res.status(204).end();
+});
+
+app.post("/api/rank/sync", express.json({ limit: "256kb" }), (req, res) => {
+  res.setHeader("Access-Control-Allow-Origin", "*");
+  res.setHeader("Cache-Control", "no-store");
+  const body = req.body && typeof req.body === "object" ? req.body : {};
+  const tag = typeof body.tag === "string" ? body.tag.slice(0, 16) : "";
+  const player = typeof body.player === "string" ? body.player.slice(0, 14) : "Driver";
+  const events = Array.isArray(body.events) ? body.events.slice(0, 50) : [];
+  const acceptedIds = [];
+
+  for (const ev of events) {
+    if (!ev || typeof ev.id !== "string" || ev.id.length > 80) continue;
+    acceptedIds.push(ev.id);
+    if (rankStore.seenIds[ev.id]) continue;
+    rankStore.seenIds[ev.id] = 1;
+
+    const pKey = tag || player;
+    const prev = rankStore.players[pKey] || { player, tag, rp: 0, mmr: 1000, wins: 0, races: 0 };
+    prev.player = player;
+    prev.races += 1;
+    if (ev.place === 1 && ev.total > 1) prev.wins += 1;
+    prev.rp = Math.max(prev.rp, Math.min(1e6, Number(ev.rpDelta || 0) + prev.rp));
+    if (Number.isFinite(+body.mmr)) prev.mmr = Math.max(100, Math.min(5000, Math.round(+body.mmr)));
+    prev.updatedAt = Date.now();
+    rankStore.players[pKey] = prev;
+
+    const bKey = String((ev.mode || "race") + ":" + (ev.mapId || "J")).slice(0, 32);
+    const list = Array.isArray(rankStore.boards[bKey]) ? rankStore.boards[bKey] : [];
+    const val = Number(ev.value);
+    if (Number.isFinite(val)) {
+      list.push({ id: ev.id, player, tag, value: val, valueLabel: String(ev.valueLabel || val).slice(0, 20), ts: Number(ev.ts) || Date.now() });
+      if ((ev.mode || "race") === "race") list.sort((a, b) => (a.value - b.value) || (a.ts - b.ts));
+      else list.sort((a, b) => (b.value - a.value) || (a.ts - b.ts));
+      rankStore.boards[bKey] = list.slice(0, 25);
+    }
+  }
+  saveRankStore();
+  res.json({ ok: true, acceptedIds });
+});
+
+app.get("/api/rank/board", (req, res) => {
+  res.setHeader("Access-Control-Allow-Origin", "*");
+  res.setHeader("Cache-Control", "no-store");
+  const key = typeof req.query.key === "string" ? req.query.key.slice(0, 32) : "";
+  if (key) return res.json({ key, entries: rankStore.boards[key] || [] });
+  const topPlayers = Object.values(rankStore.players).sort((a, b) => b.mmr - a.mmr || b.rp - a.rp).slice(0, 25);
+  res.json({ players: topPlayers, boards: rankStore.boards });
+});
+
 app.get("/api/ice", async (req, res) => {
   res.setHeader("Access-Control-Allow-Origin", "*");
   res.setHeader("Cache-Control", "no-store");
