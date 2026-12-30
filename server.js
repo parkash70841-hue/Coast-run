@@ -8,6 +8,56 @@ const PORT = Number(process.env.PORT) || 10000;
 const HOST = "0.0.0.0";
 const ROOT = path.join(__dirname, "app", "src", "main", "assets");
 
+const DEFAULT_STUN = [
+  { urls: "stun:stun.l.google.com:19302" },
+  { urls: "stun:stun1.l.google.com:19302" },
+  { urls: "stun:stun2.l.google.com:19302" },
+  { urls: "stun:stun.cloudflare.com:3478" }
+];
+
+let cachedIce = null;
+let cachedIceAt = 0;
+const ICE_CACHE_MS = 10 * 60 * 1000;
+
+async function getIceServers() {
+  const now = Date.now();
+  if (cachedIce && now - cachedIceAt < ICE_CACHE_MS) return cachedIce;
+
+  // Option 1: Metered.ca Open Relay REST API (20 GB/mo free, no credit card)
+  const meteredApp = (process.env.METERED_APP_NAME || "").trim();
+  const meteredKey = (process.env.METERED_API_KEY || "").trim();
+  if (meteredApp && meteredKey) {
+    try {
+      const host = meteredApp.includes(".") ? meteredApp : `${meteredApp}.metered.live`;
+      const url = `https://${host}/api/v1/turn/credentials?apiKey=${encodeURIComponent(meteredKey)}`;
+      const r = await fetch(url, { signal: AbortSignal.timeout(5000) });
+      if (r.ok) {
+        const list = await r.json();
+        if (Array.isArray(list) && list.length) {
+          cachedIce = { iceServers: [...DEFAULT_STUN, ...list], hasTurn: true };
+          cachedIceAt = now;
+          return cachedIce;
+        }
+      }
+    } catch (e) {
+      console.error("Metered TURN fetch failed:", e && e.message || e);
+    }
+  }
+
+  // Option 2: Static TURN credentials via env vars (TURN_URLS, TURN_USERNAME, TURN_CREDENTIAL)
+  const turnUrls = (process.env.TURN_URLS || "").split(",").map(s => s.trim()).filter(Boolean);
+  const turnUser = (process.env.TURN_USERNAME || "").trim();
+  const turnPass = (process.env.TURN_CREDENTIAL || "").trim();
+  if (turnUrls.length && turnUser && turnPass) {
+    const turnEntries = turnUrls.map(u => ({ urls: u, username: turnUser, credential: turnPass }));
+    cachedIce = { iceServers: [...DEFAULT_STUN, ...turnEntries], hasTurn: true };
+    cachedIceAt = now;
+    return cachedIce;
+  }
+
+  return { iceServers: DEFAULT_STUN, hasTurn: false };
+}
+
 const MIME = {
   ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8",
   ".css": "text/css; charset=utf-8", ".json": "application/json; charset=utf-8",
@@ -33,6 +83,23 @@ app.use("/peerjs", (req, res, next) => {
   if (req.method === "OPTIONS") return res.status(204).end();
   next();
 }, peerServer);
+
+app.get("/api/ice", async (req, res) => {
+  res.setHeader("Access-Control-Allow-Origin", "*");
+  res.setHeader("Cache-Control", "no-store");
+  try {
+    const data = await getIceServers();
+    res.json(data);
+  } catch {
+    res.json({ iceServers: DEFAULT_STUN, hasTurn: false });
+  }
+});
+
+app.options("/api/ice", (req, res) => {
+  res.setHeader("Access-Control-Allow-Origin", "*");
+  res.setHeader("Access-Control-Allow-Methods", "GET, OPTIONS");
+  res.status(204).end();
+});
 
 app.use((req, res) => {
   if (req.method !== "GET" && req.method !== "HEAD") {
