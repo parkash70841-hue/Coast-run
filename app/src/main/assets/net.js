@@ -133,6 +133,10 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 .cr-mcard.arena small{color:#ff8ea8}
 .cr-mcard.lock{filter:grayscale(1) brightness(.55)}
 .cr-launch-bar [data-n=go].arena-go{color:#fff!important;background:linear-gradient(100deg,#ff5e3a,#ff2a6d,#ff5e3a)!important;box-shadow:0 4px 20px #ff3b5c66}
+
+.cr-namebadge{display:inline-flex;align-items:center;gap:6px;padding:2px 8px 2px 2px;border-radius:999px;background:#070d1ae6;border:1.5px solid #35d6ff;font-size:12px;font-weight:800;color:#fff;max-width:100%;box-sizing:border-box}
+.cr-namebadge i{font-style:normal;font-size:9px;font-weight:900;letter-spacing:.4px;padding:2px 5px;border-radius:999px;line-height:1.1;flex-shrink:0}
+.cr-namebadge span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 </style>`);
 
 function iceEndpoint(){
@@ -242,7 +246,12 @@ function panel(){if(NET.racing)return;
     const status=p.host?'<span class="cr-pill host">Host</span>':(p.ready===false?'<span class="cr-pill warn">Wait</span>':'<span class="cr-pill ok">Ready</span>');
     const addBtn=(!isMe&&!isFr)?`<button class="cr-mini" data-n="addp:${esc(p.id)}">+ Friend</button>`:(isFr?'<span class="cr-pill">Friend</span>':'');
     const kickBtn=(NET.host&&!isMe)?`<button class="cr-mini" data-n="kick:${esc(p.id)}" title="Remove player">Kick</button>`:'';
-    return `<div class="cr-pcard ${isMe?'me':''}" style="--carc:${esc(carColor)}"><div class="cr-pmeta"><span class="cr-slot">P${p.slot+1}</span><div class="cr-pinfo"><b>${esc(p.n)}${isMe?' (YOU)':''}</b><small>${esc(p.car||'Sunburst')}${p.tag?' · '+esc(p.tag):''}</small></div></div><div class="cr-pacts">${status}${addBtn}${kickBtn}</div></div>`;
+    const pAccent=p.accent||carColor||'#35d6ff';
+    const rankLabel=['1ST','2ND','3RD','4TH'][p.slot]||('P'+(p.slot+1));
+    const badgeColor=p.slot===0?'#ffd23f':p.slot===1?'#dce6f2':p.slot===2?'#e89c55':'#35d6ff';
+    const badgeTxt=p.slot<=2?'#111520':'#061322';
+    const nameBadge=`<span class="cr-namebadge" style="border-color:${esc(badgeColor)}"><i style="background:${esc(badgeColor)};color:${badgeTxt}">${rankLabel}</i><span>${esc(p.n)}${isMe?' (YOU)':''}</span></span>`;
+    return `<div class="cr-pcard ${isMe?'me':''}" style="--carc:${esc(pAccent)}"><div class="cr-pmeta"><span class="cr-slot" style="border-color:${esc(pAccent)};color:${esc(pAccent)}">${esc((p.n||'D')[0].toUpperCase())}</span><div class="cr-pinfo">${nameBadge}<small>${esc(p.car||'Sunburst')}${p.tag?' · '+esc(p.tag):''}</small></div></div><div class="cr-pacts">${status}${addBtn}${kickBtn}</div></div>`;
   }).join('');
   const isArena=NET.mode==='arena';
   const aModes=(typeof ARENA_MODES!=='undefined')?ARENA_MODES:{dm:{name:'Deathmatch'},koth:{name:'King of the Hill'},lcs:{name:'Last Car Standing'}};
@@ -281,7 +290,7 @@ async function hostRoom(inviteFriendName){leaveRoom();const A='ABCDEFGHJKLMNPQRS
   await loadIceServers(2500);
   if(!NET.host||NET.code!==myCode)return;
   const p=NET.peer=peerNew(PRE+NET.code);if(!p)return panel();
-  p.on('open',()=>{if(NET.peer!==p)return;NET.reconnecting=false;if(!NET.players.host)NET.players={host:{n:nm(S.name),host:true,slot:0,car:S.car,tag:S.tag,ready:true}};if(!NET.order.includes('host'))NET.order.unshift('host');NET.stage='hosting';NET.msg=NET.inviteFor?`Room ready for ${NET.inviteFor}! Tap Invite or Copy to send code ${NET.code}.`:'Room ready. Share the code with friends.';if(!NET.racing)panel()});
+  p.on('open',()=>{if(NET.peer!==p)return;NET.reconnecting=false;if(!NET.players.host)NET.players={host:{n:nm(S.name),host:true,slot:0,car:S.car,tag:S.tag,accent:S.accent||'#35d6ff',ready:true}};if(!NET.order.includes('host'))NET.order.unshift('host');NET.stage='hosting';NET.msg=NET.inviteFor?`Room ready for ${NET.inviteFor}! Tap Invite or Copy to send code ${NET.code}.`:'Room ready. Share the code with friends.';if(!NET.racing)panel()});
   p.on('connection',c=>{
     // Reserve the connection immediately so the guest's first 'hi' packet is never missed.
     if(NET.racing||NET.conns.length>=3){
@@ -307,7 +316,7 @@ async function joinRoom(code){code=String(code||'').trim().toUpperCase();if(!/^[
   NET.joinTimeout=setTimeout(()=>{if(NET.peer!==p||NET.joined)return;const stage=NET.stage;fail(stage==='signalling'?'Could not reach the multiplayer signalling service. Check your internet and try again.':stage==='peer-open'?(NET.hasTurn?'Could not connect to room over mobile network. Ask host to recreate the room and retry.':'Mobile 4G/5G networks require a TURN relay on the server (METERED_APP_NAME & METERED_API_KEY).'):'Host connection timed out. The network may be blocking WebRTC; try another network.')},22000);
   NET.stageTimer=setInterval(()=>{if(NET.peer!==p||NET.joined){clearInterval(NET.stageTimer);NET.stageTimer=0;return}NET.msg=NET.stage==='signalling'?'Connecting to multiplayer service…':NET.stage==='peer-open'?'Found service. Connecting to room…':'Negotiating secure game connection…';if($('panel').style.display==='block')panel()},2500);
   p.on('open',id=>{if(NET.peer!==p)return;NET.reconnecting=false;if(NET.conns.length)return;NET.me=id;NET.stage='peer-open';NET.msg='Service connected. Contacting host…';const c=p.connect(PRE+code,{reliable:true,serialization:'json'});if(!c){fail('Could not create a connection to the host.');return}NET.conns=[c];
-    c.on('open',()=>{if(NET.peer!==p)return;NET.stage='data-open';NET.msg='Connected to host. Joining room…';c.send({t:'hi',n:nm(S.name),car:S.car,tag:S.tag});if($('panel').style.display==='block')panel()});
+    c.on('open',()=>{if(NET.peer!==p)return;NET.stage='data-open';NET.msg='Connected to host. Joining room…';c.send({t:'hi',n:nm(S.name),car:S.car,tag:S.tag,accent:S.accent||'#35d6ff'});if($('panel').style.display==='block')panel()});
     c.on('data',m=>onGuest(m));
     c.on('close',()=>{if(NET.peer!==p)return;if(!NET.joined)fail('Host connection closed before joining. Check the room code and try again.');else{const wasRacing=NET.racing;leaveRoom('The host left the room.');if(wasRacing||run)lobby();panel()}});
     c.on('error',e=>fail('Game connection failed ('+(e&&e.type||'data-channel')+'). Try another network.'));
@@ -321,7 +330,8 @@ function onHost(c,m){if(!m||!NET.conns.includes(c))return;const id=c.peer;
     if(!NET.order.includes(id))NET.order.push(id);
     const car=(m.car&&m.car in RIDES)?m.car:'Sunburst';
     const tag=(m.tag&&/^CR-[A-Z2-9]{6}$/.test(m.tag))?m.tag:'';
-    NET.players[id]={n:nm(m.n),slot:NET.order.indexOf(id),car,tag,ready:true};
+    const accent=(typeof m.accent==='string'&&/^#[0-9a-fA-F]{3,8}$/.test(m.accent))?m.accent:'#35d6ff';
+    NET.players[id]={n:nm(m.n),slot:NET.order.indexOf(id),car,tag,accent,ready:true};
     rememberRecent(NET.players[id]);
     NET.msg='';c.send({t:'welcome',id,slot:NET.players[id].slot});roster();pushChat('Room',NET.players[id].n+' joined');if(!NET.racing)panel();
   }
