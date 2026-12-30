@@ -4,6 +4,8 @@ import android.app.Activity;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.ActivityInfo;
+import android.media.AudioAttributes;
+import android.media.AudioFocusRequest;
 import android.media.AudioManager;
 import android.net.Uri;
 import android.os.Build;
@@ -30,24 +32,60 @@ public class MainActivity extends Activity {
 
     private WebView webView;
     private AudioManager audioManager;
+    private AudioFocusRequest focusRequest;
     private String pendingExportJson;
 
-    private final AudioManager.OnAudioFocusChangeListener focusListener = change ->
-        setGameAudio(change == AudioManager.AUDIOFOCUS_GAIN);
-
-    private void setGameAudio(boolean on) {
-        if (webView != null) webView.evaluateJavascript("window.nativeAudio&&nativeAudio(" + on + ")", null);
-    }
-
-    private void requestFocus() {
-        int result = audioManager.requestAudioFocus(focusListener, AudioManager.STREAM_MUSIC, AudioManager.AUDIOFOCUS_GAIN);
-        setGameAudio(result == AudioManager.AUDIOFOCUS_REQUEST_GRANTED);
-    }
+    private final AudioManager.OnAudioFocusChangeListener focusListener = change -> {
+        if (change == AudioManager.AUDIOFOCUS_GAIN || change == AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK) {
+            setGameAudio(true);
+        } else if (change == AudioManager.AUDIOFOCUS_LOSS || change == AudioManager.AUDIOFOCUS_LOSS_TRANSIENT) {
+            setGameAudio(false);
+        }
+    };
 
     private void evalJs(final String script) {
         runOnUiThread(() -> {
             if (webView != null) webView.evaluateJavascript(script, null);
         });
+    }
+
+    private void setGameAudio(boolean on) {
+        evalJs("window.nativeAudio&&nativeAudio(" + on + ")");
+    }
+
+    private void requestFocus() {
+        if (audioManager == null) {
+            setGameAudio(true);
+            return;
+        }
+        int result;
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            if (focusRequest == null) {
+                AudioAttributes attrs = new AudioAttributes.Builder()
+                        .setUsage(AudioAttributes.USAGE_GAME)
+                        .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                        .build();
+                focusRequest = new AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN)
+                        .setAudioAttributes(attrs)
+                        .setAcceptsDelayedFocusGain(true)
+                        .setOnAudioFocusChangeListener(focusListener)
+                        .build();
+            }
+            result = audioManager.requestAudioFocus(focusRequest);
+        } else {
+            result = audioManager.requestAudioFocus(focusListener, AudioManager.STREAM_MUSIC, AudioManager.AUDIOFOCUS_GAIN);
+        }
+        // Only mute if explicitly denied; allow playback on GRANTED or DELAYED so WebView audio is never stuck silent.
+        setGameAudio(result != AudioManager.AUDIOFOCUS_REQUEST_FAILED);
+    }
+
+    private void abandonFocus() {
+        if (audioManager == null) return;
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && focusRequest != null) {
+            audioManager.abandonAudioFocusRequest(focusRequest);
+        } else {
+            audioManager.abandonAudioFocus(focusListener);
+        }
     }
 
     private static String jsEscape(String s) {
@@ -192,7 +230,7 @@ public class MainActivity extends Activity {
 
     @Override protected void onPause() {
         setGameAudio(false);
-        audioManager.abandonAudioFocus(focusListener);
+        abandonFocus();
         if (webView != null) webView.onPause();
         super.onPause();
     }
