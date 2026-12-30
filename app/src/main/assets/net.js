@@ -1,21 +1,52 @@
 /* Live rooms for up to 4 players over WebRTC (PeerJS). The host relays messages between guests. */
-const NET={peer:null,conns:[],host:false,code:'',players:{},order:[],grid:{},me:'',racing:false,done:false,msg:'',results:{},starting:false,timer:0,stageTimer:0,joinTimeout:0,joined:false,stage:'idle',reconnecting:false};
+const NET={peer:null,conns:[],host:false,code:'',players:{},order:[],grid:{},me:'',racing:false,done:false,msg:'',results:{},starting:false,timer:0,stageTimer:0,joinTimeout:0,joined:false,stage:'idle',reconnecting:false,iceServers:null,hasTurn:false,icePromise:null};
 const PRE='coastrun-om-',num=(n,a,b)=>Number.isFinite(n)?Math.max(a,Math.min(b,n)):a,nm=s=>String(s||'Driver').slice(0,14);
 /* Deterministic staggered 2x2 starting grid (2 players start side-by-side at d=6; 3-4 players fill row 2 at d=0). */
 const GRID_SLOTS=[{lane:-.62,d:6},{lane:.62,d:6},{lane:-.62,d:0},{lane:.62,d:0}];
-const DEFAULT_ICE={iceServers:[
+const DEFAULT_STUN=[
   {urls:'stun:stun.l.google.com:19302'},
   {urls:'stun:stun1.l.google.com:19302'},
   {urls:'stun:stun2.l.google.com:19302'},
   {urls:'stun:stun.cloudflare.com:3478'}
-]};
+];
 const send=(m,skip)=>NET.conns.forEach(c=>{if(c!==skip&&c.open)c.send(m)});
 const inRoom=()=>!!NET.peer;
+function iceEndpoint(){
+  const proto=location&&location.protocol,host=location&&location.hostname;
+  if((proto==='https:'||proto==='http:')&&host)return location.origin+'/api/ice';
+  return'https://coast-run.onrender.com/api/ice';
+}
+function loadIceServers(timeoutMs=2500){
+  if(NET.iceServers)return Promise.resolve(NET.iceServers);
+  if(NET.icePromise)return NET.icePromise;
+  NET.icePromise=(async()=>{
+    const ctrl=typeof AbortController!=='undefined'?new AbortController():null;
+    const t=ctrl?setTimeout(()=>ctrl.abort(),timeoutMs):0;
+    try{
+      const r=await fetch(iceEndpoint(),ctrl?{signal:ctrl.signal}:undefined);
+      if(r&&r.ok){
+        const data=await r.json();
+        if(data&&Array.isArray(data.iceServers)&&data.iceServers.length){
+          NET.iceServers=data.iceServers;
+          NET.hasTurn=!!data.hasTurn;
+          return NET.iceServers;
+        }
+      }
+    }catch(e){}
+    finally{if(t)clearTimeout(t);NET.icePromise=null}
+    return DEFAULT_STUN;
+  })();
+  return NET.icePromise;
+}
+/* Pre-fetch TURN relay credentials in the background so creating/joining a room has zero delay */
+loadIceServers(4000);
 function defaultPeerOpts(){
   /* Match the working PeerJS cloud signalling (0.peerjs.com) unless window.PEER_OPTS overrides it,
      so Android APK and web players always meet on the same always-on signalling server. */
   const base=window.PEER_OPTS&&typeof window.PEER_OPTS==='object'?Object.assign({},window.PEER_OPTS):{};
-  if(!base.config)base.config=DEFAULT_ICE;
+  if(!base.config){
+    base.config={iceServers:NET.iceServers||DEFAULT_STUN,iceCandidatePoolSize:10};
+  }
   return base;
 }
 function leaveRoom(msg){const p=NET.peer;NET.peer=null;NET.conns=[];NET.players={};NET.order=[];NET.grid={};NET.results={};NET.racing=false;NET.code='';NET.msg=msg||'';NET.joined=false;NET.stage='idle';NET.reconnecting=false;clearInterval(NET.timer);clearInterval(NET.stageTimer);clearTimeout(NET.joinTimeout);NET.timer=NET.stageTimer=NET.joinTimeout=0;try{p&&p.destroy()}catch(e){}}
@@ -42,7 +73,9 @@ function panel(){if(NET.racing)return;
    row('Room code',`<b style="font-size:24px;letter-spacing:6px;user-select:text">${NET.code}</b>`)+list.map(p=>row(`P${p.slot+1} · ${esc(p.n)}`,p.host?'Host':'Ready')).join('')+
    row('Track',NET.host?`<button data-n="map">${MAPS[NET.map].n}</button>`:MAPS[NET.map||0].n)+`<div class="row">${NET.host?(list.length>1?'<button data-n="go">Start race</button>':'<span>Waiting for players…</span>'):'<span>Waiting for the host to start…</span>'}<button data-n="leave">Leave room</button></div>`))}
 function peerNew(id){if(!window.Peer){NET.msg='Multiplayer could not load.';return null}const o=defaultPeerOpts();return id?new Peer(id,o):new Peer(o)}
-function hostRoom(){leaveRoom();const A='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';NET.code=[...Array(5)].map(()=>A[Math.random()*A.length|0]).join('');NET.host=true;NET.map=map;NET.me='host';NET.stage='signalling';NET.msg='Connecting to multiplayer service…';
+async function hostRoom(){leaveRoom();const A='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';const myCode=[...Array(5)].map(()=>A[Math.random()*A.length|0]).join('');NET.code=myCode;NET.host=true;NET.map=map;NET.me='host';NET.stage='signalling';NET.msg='Connecting to multiplayer service…';panel();
+  await loadIceServers(2500);
+  if(!NET.host||NET.code!==myCode)return;
   const p=NET.peer=peerNew(PRE+NET.code);if(!p)return panel();
   p.on('open',()=>{if(NET.peer!==p)return;NET.reconnecting=false;if(!NET.players.host)NET.players={host:{n:nm(S.name),host:true,slot:0}};if(!NET.order.includes('host'))NET.order.unshift('host');NET.stage='hosting';NET.msg='Room ready. Share the code with friends.';if(!NET.racing)panel()});
   p.on('connection',c=>{
@@ -60,11 +93,14 @@ function hostRoom(){leaveRoom();const A='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';NET.c
   p.on('error',e=>{if(NET.peer!==p)return;const why=e&&e.type||'unknown';leaveRoom('Multiplayer service error: '+why+'. Check internet or try again.');panel()});
   p.on('disconnected',()=>{if(NET.peer!==p||NET.reconnecting)return;NET.reconnecting=true;NET.msg='Disconnected from multiplayer signalling. Reconnecting…';if(!NET.racing)panel();try{p.reconnect()}catch(e){leaveRoom('Signalling connection was lost. Recreate the room.');panel()}});
   panel()}
-function joinRoom(code){code=String(code||'').trim().toUpperCase();if(!/^[A-Z2-9]{5}$/.test(code)){NET.msg='Enter the 5-character room code.';return panel()}
-  leaveRoom('Connecting…');NET.host=false;NET.code=code;NET.stage='signalling';const p=NET.peer=peerNew();if(!p)return panel();
+async function joinRoom(code){code=String(code||'').trim().toUpperCase();if(!/^[A-Z2-9]{5}$/.test(code)){NET.msg='Enter the 5-character room code.';return panel()}
+  leaveRoom('Connecting…');NET.host=false;NET.code=code;NET.stage='signalling';panel();
+  await loadIceServers(2500);
+  if(NET.host||NET.code!==code)return;
+  const p=NET.peer=peerNew();if(!p)return panel();
   let settled=false;
   const fail=why=>{if(NET.peer!==p||settled)return;settled=true;leaveRoom(why);if(run)lobby();panel()};
-  NET.joinTimeout=setTimeout(()=>{if(NET.peer!==p||NET.joined)return;const stage=NET.stage;fail(stage==='signalling'?'Could not reach the multiplayer signalling service. Check your internet and try again.':stage==='peer-open'?'Room code was not reached. The host may have left or the room code may have expired.':'Host connection timed out. The network may be blocking WebRTC; try another network.')},22000);
+  NET.joinTimeout=setTimeout(()=>{if(NET.peer!==p||NET.joined)return;const stage=NET.stage;fail(stage==='signalling'?'Could not reach the multiplayer signalling service. Check your internet and try again.':stage==='peer-open'?(NET.hasTurn?'Could not connect to room over mobile network. Ask host to recreate the room and retry.':'Mobile 4G/5G networks require a TURN relay on the server (METERED_APP_NAME & METERED_API_KEY).'):'Host connection timed out. The network may be blocking WebRTC; try another network.')},22000);
   NET.stageTimer=setInterval(()=>{if(NET.peer!==p||NET.joined){clearInterval(NET.stageTimer);NET.stageTimer=0;return}NET.msg=NET.stage==='signalling'?'Connecting to multiplayer service…':NET.stage==='peer-open'?'Found service. Connecting to room…':'Negotiating secure game connection…';if($('panel').style.display==='block')panel()},2500);
   p.on('open',id=>{if(NET.peer!==p)return;NET.reconnecting=false;if(NET.conns.length)return;NET.me=id;NET.stage='peer-open';NET.msg='Service connected. Contacting host…';const c=p.connect(PRE+code,{reliable:true,serialization:'json'});if(!c){fail('Could not create a connection to the host.');return}NET.conns=[c];
     c.on('open',()=>{if(NET.peer!==p)return;NET.stage='data-open';NET.msg='Connected to host. Joining room…';c.send({t:'hi',n:nm(S.name)});if($('panel').style.display==='block')panel()});
