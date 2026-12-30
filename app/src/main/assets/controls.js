@@ -327,6 +327,7 @@
   const _nitroPtrs = new Set();
   let _holdNitro = false;
   let _keyNitro = false;
+  let _padNitro = false;
   let _editingHud = false;
 
   const setNitroVisual = on => {
@@ -391,7 +392,7 @@
   if (typeof update === 'function') {
     const _updCtrl = update;
     update = function(dt) {
-      const want = (_holdNitro || _keyNitro) && run && !paused && nitro > 1 && (typeof cd === 'undefined' || cd <= 0);
+      const want = (_holdNitro || _keyNitro || _padNitro) && run && !paused && nitro > 1 && (typeof cd === 'undefined' || cd <= 0);
       if (typeof armed !== 'undefined') armed = want;
       boost = want;
       _updCtrl(dt);
@@ -410,7 +411,7 @@
   if (typeof arenaStep === 'function') {
     const _aStepCtrl = arenaStep;
     arenaStep = function(dt) {
-      const want = (_holdNitro || _keyNitro) && run && !paused && nitro > 1 && (typeof cd === 'undefined' || cd <= 0);
+      const want = (_holdNitro || _keyNitro || _padNitro) && run && !paused && nitro > 1 && (typeof cd === 'undefined' || cd <= 0);
       if (typeof armed !== 'undefined') armed = want;
       boost = want;
       _aStepCtrl(dt);
@@ -421,7 +422,8 @@
 
   /* Expose hold state for inspection/testing */
   window.CRControls = {
-    isNitroHeld: () => _holdNitro || _keyNitro,
+    isNitroHeld: () => _holdNitro || _keyNitro || _padNitro,
+    setPadNitro: on => { _padNitro = !!on; if (!_holdNitro && !_keyNitro && !_padNitro) setNitroVisual(false); else if (typeof nitro !== "undefined" && nitro > 0 && run && !paused) setNitroVisual(true); },
     openEditor: () => openHudEditor(),
     resetLayout: () => resetHudLayout()
   };
